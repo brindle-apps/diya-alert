@@ -1,0 +1,28 @@
+#!/usr/bin/env python3
+"""Run after `flutter create`: turn on core library desugaring, which flutter_local_notifications needs."""
+from pathlib import Path
+import re
+import sys
+
+kts = Path("android/app/build.gradle.kts")
+groovy = Path("android/app/build.gradle")
+
+if kts.exists():
+    s = kts.read_text()
+    if "isCoreLibraryDesugaringEnabled" not in s:
+        s, n = re.subn(r"(compileOptions\s*\{)", r"\1\n        isCoreLibraryDesugaringEnabled = true", s, count=1)
+        if n == 0:
+            sys.exit("compileOptions block not found in build.gradle.kts")
+        s += '\ndependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")\n}\n'
+        kts.write_text(s)
+elif groovy.exists():
+    s = groovy.read_text()
+    if "coreLibraryDesugaringEnabled" not in s:
+        s, n = re.subn(r"(compileOptions\s*\{)", r"\1\n        coreLibraryDesugaringEnabled true", s, count=1)
+        if n == 0:
+            sys.exit("compileOptions block not found in build.gradle")
+        s += "\ndependencies {\n    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'\n}\n"
+        groovy.write_text(s)
+else:
+    sys.exit("No android/app/build.gradle(.kts) found: did `flutter create` run?")
+print("desugaring enabled")
