@@ -34,7 +34,7 @@ class Store {
   Future<void> setNotifyMinor(bool v) => p.setBool(_kMinorOn, v);
   bool get earlyWarning => p.getBool(_kEarly) ?? true;
   Future<void> setEarlyWarning(bool v) => p.setBool(_kEarly, v);
-  bool get demoMode => p.getBool(_kDemo) ?? false;
+  bool get demoMode => kShowDemo && (p.getBool(_kDemo) ?? false);
   Future<void> setDemoMode(bool v) => p.setBool(_kDemo, v);
   /// Which flood level demo mode pretends the rivers are at: normal, alert, minor or major.
   String get demoStage => p.getString('demo_stage') ?? 'normal';
@@ -55,3 +55,6 @@ class Store {
 
   static String encode(Object o) => jsonEncode(o);
 }
+
+/// Demo controls exist only in test APKs (built with --dart-define=SHOW_DEMO=true).
+const bool kShowDemo = bool.fromEnvironment('SHOW_DEMO');

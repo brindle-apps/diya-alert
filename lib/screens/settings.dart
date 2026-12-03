@@ -137,6 +137,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               },
             ),
           ),
+          if (kShowDemo)
           SwitchListTile(
             title: Text(s.t('demo'), style: const TextStyle(fontWeight: FontWeight.w600)),
             subtitle: Text(s.t('demoSub')),

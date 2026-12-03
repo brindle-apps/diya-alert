@@ -57,7 +57,7 @@ jobs:
           fi
 
       - name: Build APK
-        run: flutter build apk --release --build-name=${{ steps.ver.outputs.name }} --build-number=${{ github.run_number }}
+        run: flutter build apk --release --dart-define=SHOW_DEMO=true --build-name=${{ steps.ver.outputs.name }} --build-number=${{ github.run_number }}
 
       - name: Build Play Store bundle
         if: env.UPLOAD_KEYSTORE_PATH != ''
