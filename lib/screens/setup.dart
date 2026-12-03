@@ -1,0 +1,156 @@
+import 'package:flutter/material.dart';
+
+import '../app_state.dart';
+import '../models/station.dart';
+import '../services/monitor.dart';
+import '../services/notifications.dart';
+
+class SetupScreen extends StatefulWidget {
+  final bool firstRun;
+  const SetupScreen({super.key, this.firstRun = false});
+
+  @override
+  State<SetupScreen> createState() => _SetupScreenState();
+}
+
+class _SetupScreenState extends State<SetupScreen> {
+  List<Station>? _all;
+  String? _error;
+  String? _region;
+  final Set<String> _picked = {...app.store.watched};
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() => _error = null);
+    try {
+      final list = await app.repo.stations();
+      setState(() {
+        _all = list;
+        _region ??= _regions(list).first;
+      });
+    } catch (e) {
+      setState(() => _error = '$e'.replaceFirst('Exception: ', ''));
+    }
+  }
+
+  List<String> _regions(List<Station> list) => (list.map((s) => s.region).toSet().toList()..sort());
+
+  Future<void> _save() async {
+    setState(() => _saving = true);
+    await app.store.setWatched(_picked.toList());
+    await Notifier.requestPermissions();
+    await Monitor.schedule();
+    try {
+      await Monitor.run(app.store); // first check straight away
+    } catch (_) {}
+    if (!mounted) return;
+    if (widget.firstRun) {
+      app.changed();
+    } else {
+      Navigator.of(context).pop(true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = app.s;
+    final all = _all;
+    return Scaffold(
+      appBar: widget.firstRun ? null : AppBar(title: Text(s.t('addRiver'))),
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            if (widget.firstRun) ...[
+              Text(s.t('whereLive'), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 6),
+              Text(s.t('whereLiveSub'), style: const TextStyle(fontSize: 15, height: 1.5, color: Palette.muted)),
+              const SizedBox(height: 18),
+            ],
+            if (_error != null)
+              Expanded(
+                child: Center(
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    Text(_error!, textAlign: TextAlign.center),
+                    const SizedBox(height: 12),
+                    FilledButton(onPressed: _load, child: const Text('Try again')),
+                  ]),
+                ),
+              )
+            else if (all == null)
+              const Expanded(child: Center(child: CircularProgressIndicator()))
+            else ...[
+              DropdownButtonFormField<String>(
+                value: _region,
+                decoration: InputDecoration(
+                  labelText: 'Area',
+                  filled: true,
+                  fillColor: Colors.white,
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+                items: [
+                  for (final r in _regions(all)) DropdownMenuItem(value: r, child: Text(prettyName(r))),
+                ],
+                onChanged: (v) => setState(() => _region = v),
+              ),
+              const SizedBox(height: 20),
+              Text(s.t('riversHere'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 2),
+              Text(s.t('tickToWatch'), style: const TextStyle(fontSize: 13, color: Palette.muted)),
+              const SizedBox(height: 10),
+              Expanded(
+                child: ListView(children: [
+                  for (final st in all.where((x) => x.region == _region)) _tile(st),
+                ]),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                height: 56,
+                child: FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Palette.navy,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  ),
+                  onPressed: _picked.isEmpty || _saving ? null : _save,
+                  child: _saving
+                      ? const SizedBox(
+                          width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                      : Text('${s.t('startWatching')} (${_picked.length})',
+                          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+                ),
+              ),
+            ],
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Widget _tile(Station st) {
+    final on = _picked.contains(st.deviceKey);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Material(
+        color: Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: on ? Palette.blue : Palette.line, width: on ? 2 : 1),
+        ),
+        child: CheckboxListTile(
+          value: on,
+          controlAffinity: ListTileControlAffinity.leading,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          title: Text(st.river, style: const TextStyle(fontWeight: FontWeight.w600)),
+          subtitle: Text('${st.place} gauge'),
+          onChanged: (v) => setState(() => v == true ? _picked.add(st.deviceKey) : _picked.remove(st.deviceKey)),
+        ),
+      ),
+    );
+  }
+}

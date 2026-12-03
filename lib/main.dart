@@ -1,0 +1,64 @@
+import 'package:flutter/material.dart';
+
+import 'app_state.dart';
+import 'data/store.dart';
+import 'screens/critical.dart';
+import 'screens/home.dart';
+import 'screens/setup.dart';
+import 'screens/welcome.dart';
+import 'services/monitor.dart';
+import 'services/notifications.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  app = AppState(await Store.open());
+  await Notifier.init(onTap: openFromNotification);
+  if (app.store.watched.isNotEmpty) {
+    await Monitor.schedule();
+  }
+  final launch = await Notifier.plugin.getNotificationAppLaunchDetails();
+  runApp(const DiyaApp());
+  if (launch?.didNotificationLaunchApp ?? false) {
+    WidgetsBinding.instance.addPostFrameCallback((_) => openFromNotification(launch!.notificationResponse?.payload));
+  }
+}
+
+/// Payload is "<status>|<deviceKey>". Major and Critical open the full-screen action page.
+void openFromNotification(String? payload) {
+  if (payload == null) return;
+  final parts = payload.split('|');
+  if (parts.length != 2) return;
+  if (parts[0] == 'major' || parts[0] == 'critical') {
+    navigatorKey.currentState?.push(MaterialPageRoute(builder: (_) => CriticalScreen(deviceKey: parts[1])));
+  }
+}
+
+class DiyaApp extends StatelessWidget {
+  const DiyaApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: app,
+      builder: (context, _) {
+        final Widget start = app.store.language == null
+            ? const WelcomeScreen()
+            : app.store.watched.isEmpty
+                ? const SetupScreen(firstRun: true)
+                : const HomeScreen();
+        return MaterialApp(
+          title: 'Diya Alert',
+          debugShowCheckedModeBanner: false,
+          navigatorKey: navigatorKey,
+          theme: ThemeData(
+            colorScheme: ColorScheme.fromSeed(seedColor: Palette.blue, surface: Palette.bg),
+            scaffoldBackgroundColor: Palette.bg,
+            useMaterial3: true,
+            appBarTheme: const AppBarTheme(backgroundColor: Palette.bg, foregroundColor: Palette.text, elevation: 0),
+          ),
+          home: start,
+        );
+      },
+    );
+  }
+}

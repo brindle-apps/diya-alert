@@ -1,0 +1,116 @@
+import 'dart:ui';
+
+import 'package:workmanager/workmanager.dart';
+
+import '../data/repository.dart';
+import '../data/store.dart';
+import '../l10n/strings.dart';
+import '../models/station.dart';
+import 'notifications.dart';
+
+/// Checks every watched river and sends the right kind of alert.
+///
+/// Rules:
+/// * A stage is announced once, when the river first reaches it (escalation).
+/// * Major and Critical repeat on every check while the river stays there.
+/// * Alert and Minor can be switched off by the user; Major and Critical cannot.
+/// * When the river drops a stage, one quiet update is sent.
+/// * Early warning: quiet note when a river below Alert rises fast toward it.
+class Monitor {
+  static const taskName = 'river-check';
+  static const fastRise = 0.3; // metres per hour
+
+  static Future<List<StationState>> run(Store store, {Repository? repo}) async {
+    final r = repo ?? Repository(store);
+    final s = S(store.language ?? 'en');
+    final states = await r.watchedStates();
+
+    for (final st in states) {
+      final level = st.level;
+      if (level == null) continue;
+      final station = st.station;
+      final now = st.status;
+      final last = store.lastNotified(station.deviceKey);
+      final where = '${station.river} · ${station.place}';
+      final lv = '${level.toStringAsFixed(2)} m';
+      final rate = st.ratePerHour;
+      final trend = rate == null
+          ? ''
+          : rate > 0.02
+              ? ' ${s.t('rising')} ${rate.toStringAsFixed(1)} m/hr.'
+              : '';
+
+      if (now.rank > last.rank || (now == last && now.rank >= FloodStatus.major.rank)) {
+        final allowed = switch (now) {
+          FloodStatus.alert => store.notifyAlert,
+          FloodStatus.minor => store.notifyMinor,
+          _ => true,
+        };
+        if (allowed) {
+          await Notifier.flood(
+            station: station,
+            status: now,
+            title: '${s.status(now)} · $where',
+            body: '$lv.$trend ${s.action(now)}',
+          );
+        }
+        await store.setLastNotified(station.deviceKey, now);
+        await store.p.remove('early_${station.deviceKey}');
+      } else if (now.rank < last.rank) {
+        await store.setLastNotified(station.deviceKey, now);
+        await Notifier.info(
+          station: station,
+          title: '${s.status(now)} · $where',
+          body: now == FloodStatus.normal
+              ? 'The river is back to normal ($lv).'
+              : 'The river is going down: now $lv. ${s.action(now)}',
+        );
+      } else if (now == FloodStatus.normal && store.earlyWarning) {
+        final alert = station.levelFor(FloodStatus.alert)?.value;
+        final key = 'early_${station.deviceKey}';
+        final rising = rate != null && rate >= fastRise;
+        if (alert != null && rising && level >= alert * 0.7 && !(store.p.getBool(key) ?? false)) {
+          final hrs = st.hoursToNext();
+          await Notifier.info(
+            station: station,
+            title: 'Rising fast · $where',
+            body: '$lv and rising ${rate!.toStringAsFixed(1)} m/hr.'
+                '${hrs != null ? ' Could reach Alert level in about ${hrs.ceil()} h.' : ''}',
+          );
+          await store.p.setBool(key, true);
+        } else if (!rising) {
+          await store.p.remove(key);
+        }
+      }
+    }
+    return states;
+  }
+
+  /// Every 15 minutes (Android's minimum). iOS runs it when the system allows,
+  /// which is not reliable enough on its own: see README, "Server push".
+  static Future<void> schedule() async {
+    await Workmanager().initialize(callbackDispatcher);
+    await Workmanager().registerPeriodicTask(
+      taskName,
+      taskName,
+      frequency: const Duration(minutes: 15),
+      constraints: Constraints(networkType: NetworkType.connected),
+    );
+  }
+}
+
+@pragma('vm:entry-point')
+void callbackDispatcher() {
+  Workmanager().executeTask((task, input) async {
+    DartPluginRegistrant.ensureInitialized();
+    try {
+      await Notifier.init();
+      final store = await Store.open();
+      if (store.watched.isEmpty) return true;
+      await Monitor.run(store);
+      return true;
+    } catch (_) {
+      return false; // Workmanager retries later
+    }
+  });
+}

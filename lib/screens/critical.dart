@@ -1,0 +1,159 @@
+import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../app_state.dart';
+import '../models/station.dart';
+import '../services/notifications.dart';
+import '../widgets/common.dart';
+
+/// Full-screen "what to do now" page, opened from a Major/Critical alarm or the home card.
+class CriticalScreen extends StatefulWidget {
+  final String deviceKey;
+  const CriticalScreen({super.key, required this.deviceKey});
+
+  @override
+  State<CriticalScreen> createState() => _CriticalScreenState();
+}
+
+class _CriticalScreenState extends State<CriticalScreen> {
+  StationState? _st;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final all = await app.repo.stations();
+      final station = all.firstWhere((s) => s.deviceKey == widget.deviceKey);
+      final st = await app.repo.state(station);
+      if (mounted) setState(() => _st = st);
+    } catch (_) {}
+  }
+
+  Future<void> _open(Uri uri) async {
+    if (!await launchUrl(uri, mode: LaunchMode.externalApplication) && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not open that on this phone')));
+    }
+  }
+
+  Future<void> _tellFamily() async {
+    final nums = app.store.familyNumbers;
+    final where = _st == null ? '' : ' (${_st!.station.place})';
+    final body = Uri.encodeComponent("I'm safe$where. Sent from Diya Alert.");
+    await _open(Uri.parse('sms:${nums.join(',')}?body=$body'));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = app.s;
+    final st = _st;
+    final status = st?.status ?? FloodStatus.critical;
+    final bg = status == FloodStatus.critical ? const Color(0xFF8E0E0E) : const Color(0xFFB01A1A);
+    const pale = Color(0xFFFFD9D9);
+
+    Widget step(int n, String text) => Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            CircleAvatar(
+                radius: 13,
+                backgroundColor: Colors.white,
+                child: Text('$n', style: TextStyle(color: bg, fontWeight: FontWeight.w800, fontSize: 14))),
+            const SizedBox(width: 12),
+            Expanded(child: Text(text, style: const TextStyle(color: Colors.white, fontSize: 15, height: 1.4))),
+          ]),
+        );
+
+    return Scaffold(
+      backgroundColor: bg,
+      body: SafeArea(
+        child: ListView(padding: const EdgeInsets.fromLTRB(22, 24, 22, 20), children: [
+          Row(children: [
+            CircleAvatar(
+                radius: 26,
+                backgroundColor: Colors.white,
+                child: Icon(Icons.warning_amber_rounded, color: bg, size: 30)),
+            const SizedBox(width: 12),
+            Text(s.status(status).toUpperCase(),
+                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
+          ]),
+          const SizedBox(height: 18),
+          Text(s.action(status),
+              style: const TextStyle(color: Colors.white, fontSize: 32, height: 1.1, fontWeight: FontWeight.w800)),
+          if (s.lang != 'si') ...[
+            const SizedBox(height: 6),
+            const Text('වහාම උස් ස්ථානයකට යන්න', style: TextStyle(color: pale, fontSize: 17, fontWeight: FontWeight.w600)),
+          ],
+          const SizedBox(height: 18),
+          if (st != null && st.level != null)
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(color: Colors.black26, borderRadius: BorderRadius.circular(16)),
+              child: Row(children: [
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('${st.station.river} · ${st.station.place}', style: const TextStyle(color: pale, fontSize: 13)),
+                    Text(fmtM(st.level!),
+                        style: const TextStyle(color: Colors.white, fontSize: 32, fontWeight: FontWeight.w800)),
+                  ]),
+                ),
+                if (st.ratePerHour != null && st.ratePerHour! > 0.02)
+                  Text('Rising ${st.ratePerHour!.toStringAsFixed(1)} m/hr',
+                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+              ]),
+            ),
+          const SizedBox(height: 18),
+          step(1, s.t('step1')),
+          step(2, s.t('step2')),
+          step(3, s.t('step3')),
+          const SizedBox(height: 20),
+          SizedBox(
+            height: 58,
+            child: FilledButton.icon(
+              style: FilledButton.styleFrom(
+                  backgroundColor: Colors.white,
+                  foregroundColor: bg,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+              icon: const Icon(Icons.place_outlined),
+              label: Text(s.t('shelter'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+              onPressed: () => _open(Uri.parse('https://www.google.com/maps/search/?api=1&query=safety+centre+near+me')),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Row(children: [
+            Expanded(child: _outline(s.t('callHelp'), () => _open(Uri.parse('tel:117')))),
+            const SizedBox(width: 10),
+            Expanded(child: _outline(s.t('imSafe'), _tellFamily)),
+          ]),
+          const SizedBox(height: 6),
+          TextButton(
+            onPressed: () => _open(Uri.parse('tel:0112136222')),
+            child: const Text('117 busy? DMC line 011 213 6222', style: TextStyle(color: pale)),
+          ),
+          TextButton(
+            onPressed: () async {
+              await Notifier.plugin.cancelAll();
+              if (context.mounted) Navigator.of(context).maybePop();
+            },
+            child: Text(s.t('stopAlarm'), style: const TextStyle(color: pale, fontWeight: FontWeight.w600)),
+          ),
+        ]),
+      ),
+    );
+  }
+
+  Widget _outline(String label, VoidCallback onTap) => SizedBox(
+        height: 56,
+        child: OutlinedButton(
+          style: OutlinedButton.styleFrom(
+            foregroundColor: Colors.white,
+            side: const BorderSide(color: Colors.white, width: 2),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          ),
+          onPressed: onTap,
+          child: Text(label, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700)),
+        ),
+      );
+}

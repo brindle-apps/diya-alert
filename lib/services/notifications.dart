@@ -1,0 +1,112 @@
+import 'dart:typed_data';
+
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+
+import '../models/station.dart';
+
+/// One Android channel per stage so each gets its own sound and importance.
+/// Users can still fine-tune them in Android's own notification settings.
+class Notifier {
+  static final plugin = FlutterLocalNotificationsPlugin();
+
+  /// Android FLAG_INSISTENT: the sound repeats until the user opens or dismisses it.
+  static final _insistent = Int32List.fromList(<int>[4]);
+
+  static const _channels = {
+    FloodStatus.alert: ('river_alert', 'Alert level', 'River reached Alert level: be ready', Importance.high),
+    FloodStatus.minor: ('river_minor', 'Minor flood warning', 'Prepare to leave', Importance.high),
+    FloodStatus.major: ('river_major', 'Major flood alarm', 'Move to higher ground: loud, repeating alarm', Importance.max),
+    FloodStatus.critical: ('river_critical', 'Critical flood alarm', 'Full-screen alarm that rings on silent', Importance.max),
+  };
+  static const _info = ('river_info', 'River updates', 'Early warnings and all-clear messages', Importance.defaultImportance);
+
+  static Future<void> init({void Function(String? payload)? onTap}) async {
+    const settings = InitializationSettings(
+      android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+      iOS: DarwinInitializationSettings(
+        requestAlertPermission: false,
+        requestBadgePermission: false,
+        requestSoundPermission: false,
+      ),
+    );
+    await plugin.initialize(
+      settings,
+      onDidReceiveNotificationResponse: (r) => onTap?.call(r.payload),
+    );
+    final android = plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    if (android != null) {
+      for (final e in _channels.entries) {
+        final c = e.value;
+        await android.createNotificationChannel(AndroidNotificationChannel(
+          c.$1,
+          c.$2,
+          description: c.$3,
+          importance: c.$4,
+          playSound: true,
+          enableVibration: true,
+          audioAttributesUsage: e.key.rank >= FloodStatus.major.rank
+              ? AudioAttributesUsage.alarm
+              : AudioAttributesUsage.notification,
+        ));
+      }
+      await android.createNotificationChannel(AndroidNotificationChannel(
+        _info.$1,
+        _info.$2,
+        description: _info.$3,
+        importance: _info.$4,
+      ));
+    }
+  }
+
+  /// Asks for permission to show notifications (Android 13+, iOS) and full-screen alarms (Android 14+).
+  static Future<void> requestPermissions() async {
+    final android = plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    await android?.requestNotificationsPermission();
+    await android?.requestFullScreenIntentPermission();
+    final ios = plugin.resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>();
+    await ios?.requestPermissions(alert: true, badge: true, sound: true);
+  }
+
+  static int _id(Station s) => s.deviceKey.hashCode & 0x7fffffff;
+
+  static Future<void> flood({
+    required Station station,
+    required FloodStatus status,
+    required String title,
+    required String body,
+  }) async {
+    final c = _channels[status];
+    if (c == null) return;
+    final loud = status.rank >= FloodStatus.major.rank;
+    final details = NotificationDetails(
+      android: AndroidNotificationDetails(
+        c.$1,
+        c.$2,
+        channelDescription: c.$3,
+        importance: c.$4,
+        priority: loud ? Priority.max : Priority.high,
+        category: loud ? AndroidNotificationCategory.alarm : AndroidNotificationCategory.status,
+        fullScreenIntent: status == FloodStatus.critical,
+        additionalFlags: loud ? _insistent : null,
+        color: status.strong,
+        styleInformation: BigTextStyleInformation(body),
+        ticker: title,
+      ),
+      iOS: DarwinNotificationDetails(
+        presentAlert: true,
+        presentSound: true,
+        interruptionLevel: loud ? InterruptionLevel.timeSensitive : InterruptionLevel.active,
+      ),
+    );
+    await plugin.show(_id(station), title, body, details, payload: '${status.name}|${station.deviceKey}');
+  }
+
+  static Future<void> info({required Station station, required String title, required String body}) async {
+    final details = NotificationDetails(
+      android: AndroidNotificationDetails(_info.$1, _info.$2,
+          channelDescription: _info.$3, importance: _info.$4, styleInformation: BigTextStyleInformation(body)),
+      iOS: const DarwinNotificationDetails(),
+    );
+    await plugin.show(_id(station), title, body, details, payload: 'info|${station.deviceKey}');
+  }
+}
