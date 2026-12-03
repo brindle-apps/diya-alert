@@ -28,7 +28,9 @@ void main() {
   });
 
   test('status ladder', () {
-    final s = DmcApi.parse(sample).stations.first;
+    final s = DmcApi.parse(sample)
+        .stations
+        .firstWhere((x) => x.deviceKey == 'mahaweli_ganga_peradeniya');
     expect(s.statusFor(2.0), FloodStatus.normal);
     expect(s.statusFor(5.0), FloodStatus.alert);
     expect(s.statusFor(7.5), FloodStatus.minor);
