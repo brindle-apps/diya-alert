@@ -2,7 +2,8 @@
 
 **App name (max 30):** Diya Alert – River Flood Alerts
 **Short description (max 80):** Get warned when rivers near you reach Alert, Minor or Major flood level.
-**Category:** Weather (or Tools). **Free, no ads, no in-app purchases.**
+**Category:** Weather (or Tools). **Developer:** Brindle Apps — **Contact email:** brindleapps10@gmail.com
+**Free, no ads, no in-app purchases.**
 **Package name:** lk.diyaalert.diya_alert
 
 **Full description:**
