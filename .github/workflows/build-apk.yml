@@ -39,16 +39,21 @@ jobs:
       - name: Test
         run: flutter test
 
+      - name: Work out the version
+        id: ver
+        run: |
+          echo "name=0.1.${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+
       - name: Build APK
-        run: flutter build apk --release
+        run: flutter build apk --release --build-name=${{ steps.ver.outputs.name }} --build-number=${{ github.run_number }}
 
       - name: Publish APK as a download
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp build/app/outputs/flutter-apk/app-release.apk diya-alert.apk
-          gh release delete apk-latest --cleanup-tag -y || true
-          gh release create apk-latest diya-alert.apk \
-            --title "Diya Alert (test build)" \
-            --notes "Test build of the Android app, built $(date -u +%Y-%m-%d\ %H:%M) UTC from commit ${GITHUB_SHA::7}. Not signed for the Play Store." \
-            --prerelease
+          V=${{ steps.ver.outputs.name }}
+          cp build/app/outputs/flutter-apk/app-release.apk "diya-alert-v${V}.apk"
+          gh release create "v${V}" "diya-alert-v${V}.apk" \
+            --title "Diya Alert v${V}" \
+            --notes "Test build v${V}, built $(date -u +%Y-%m-%d\ %H:%M) UTC from commit ${GITHUB_SHA::7}. Not signed for the Play Store." \
+            --latest
