@@ -89,7 +89,7 @@ class _SetupScreenState extends State<SetupScreen> {
               DropdownButtonFormField<String>(
                 value: _region,
                 decoration: InputDecoration(
-                  labelText: 'Area',
+                  labelText: 'River',
                   filled: true,
                   fillColor: Colors.white,
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),

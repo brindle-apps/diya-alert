@@ -2,15 +2,12 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../models/station.dart';
-import 'rivernet_api.dart';
-
 /// Everything the app remembers on the phone. Also used by the background check,
 /// so it must not depend on Flutter widgets.
 class Store {
   static const _kLang = 'lang';
   static const _kWatched = 'watched';
-  static const _kStations = 'stations_json';
+  static const _kBody = 'bulletin_json';
   static const _kNotified = 'notified_';
   static const _kAlertOn = 'notify_alert';
   static const _kMinorOn = 'notify_minor';
@@ -47,17 +44,9 @@ class Store {
       FloodStatus.values[(p.getInt('$_kNotified$key') ?? 0).clamp(0, FloodStatus.values.length - 1)];
   Future<void> setLastNotified(String key, FloodStatus s) => p.setInt('$_kNotified$key', s.index);
 
-  /// Station list cached so the app and background check work when the list call fails.
-  Future<void> cacheStationsJson(String body) => p.setString(_kStations, body);
-  List<Station> cachedStations() {
-    final s = p.getString(_kStations);
-    if (s == null) return const [];
-    try {
-      return RiverNetApi.parseStations(s);
-    } catch (_) {
-      return const [];
-    }
-  }
+  /// Last bulletin saved on the phone, so the app and background check still work offline.
+  Future<void> cacheBody(String body) => p.setString(_kBody, body);
+  String? cachedBody() => p.getString(_kBody);
 
   static String encode(Object o) => jsonEncode(o);
 }

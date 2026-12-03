@@ -81,27 +81,19 @@ class Reading {
   const Reading(this.time, this.level);
 }
 
-/// One river gauge, as listed by RiverNet's region-devices feed.
+/// One river gauge, as listed in the DMC bulletin.
 class Station {
-  final String unitId;
-  final String deviceKey;
-  final String location; // e.g. "Kalu Ganga (Ratnapura)"
-  final String region; // e.g. "ratnapura"
-  final String basin; // e.g. "mahaweli_river"
-  final double maxLevel;
-  final double offset;
-  final double? subtractFrom;
-  final List<AlertLevel> levels; // sorted low to high
+  final String deviceKey; // stable id, e.g. "mahaweli_ganga_peradeniya"
+  final String location; // "Mahaweli Ganga (Peradeniya)"
+  final String region; // the river, used to group stations in the setup list
+  final double maxLevel; // top of the level bar, metres
+  final List<AlertLevel> levels; // sorted low to high; DMC publishes Alert, Minor, Major
 
   const Station({
-    required this.unitId,
     required this.deviceKey,
     required this.location,
     required this.region,
-    required this.basin,
     required this.maxLevel,
-    required this.offset,
-    required this.subtractFrom,
     required this.levels,
   });
 
@@ -114,13 +106,6 @@ class Station {
   String get place {
     final m = RegExp(r'\(([^)]*)\)').firstMatch(location);
     return m != null ? m.group(1)!.trim() : prettyName(region);
-  }
-
-  /// Converts a raw gauge value to a river level, as RiverNet's settings describe.
-  /// ASSUMPTION: confirm the meaning of offset / constantValueToSubtractReadingFrom with RiverNet.
-  double normalise(double raw) {
-    final v = subtractFrom != null ? subtractFrom! - raw : raw;
-    return v + offset;
   }
 
   FloodStatus statusFor(double level) {
@@ -146,31 +131,22 @@ class Station {
     return null;
   }
 
-  factory Station.fromJson(Map<String, dynamic> j, String basin) {
-    double toD(dynamic v, [double d = 0]) =>
-        v == null ? d : (v is num ? v.toDouble() : double.tryParse('$v') ?? d);
-    final raw = (j['alertLevels'] as List?) ?? const [];
-    final levels = raw
-        .whereType<Map>()
-        .map((e) => AlertLevel(
-              FloodStatusX.fromName('${e['name']}'),
-              toD(e['value']),
-            ))
-        .where((l) => l.status != FloodStatus.normal)
-        .toList()
-      ..sort((a, b) => a.value.compareTo(b.value));
+  /// One entry of `stations` in data/latest.json (levels already in metres).
+  factory Station.fromDmc(Map<String, dynamic> j) {
+    double d(dynamic v) => v is num ? v.toDouble() : double.tryParse('$v') ?? 0;
+    final alert = d(j['alert']), minor = d(j['minor']), major = d(j['major']);
+    final river = '${j['river']}'.trim();
+    final station = '${j['station']}'.trim();
     return Station(
-      unitId: '${j['unitId']}',
-      deviceKey: '${j['deviceKey']}',
-      location: '${j['location'] ?? j['unitId']}',
-      region: '${j['region'] ?? basin}',
-      basin: basin,
-      maxLevel: toD(j['maxLevel'], 12),
-      offset: toD(j['offset']),
-      subtractFrom: j['constantValueToSubtractReadingFrom'] == null
-          ? null
-          : toD(j['constantValueToSubtractReadingFrom']),
-      levels: levels,
+      deviceKey: '${j['key']}',
+      location: '$river ($station)',
+      region: river.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '_'),
+      maxLevel: (major * 1.25).ceilToDouble().clamp(2.0, 100.0).toDouble(),
+      levels: [
+        AlertLevel(FloodStatus.alert, alert),
+        AlertLevel(FloodStatus.minor, minor),
+        AlertLevel(FloodStatus.major, major),
+      ],
     );
   }
 }

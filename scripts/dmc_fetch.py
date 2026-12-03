@@ -1,0 +1,188 @@
+#!/usr/bin/env python3
+"""Fetch the latest DMC "Water Level & Rainfall" bulletin and write data/latest.json.
+
+Source: https://www.dmc.gov.lk (Disaster Management Centre, Sri Lanka), report type 6.
+The bulletin is a PDF table, one row per gauging station:
+
+  River  Station  [unit]  Alert  Minor  Major  Level@t1  Level@t2  Remarks  Rising/Falling  Rain
+
+Everything is converted to metres so the app has one unit.
+
+Usage:
+  python3 scripts/dmc_fetch.py                  # download latest, write data/latest.json
+  python3 scripts/dmc_fetch.py --pdf file.pdf   # parse a local PDF
+  python3 scripts/dmc_fetch.py --text file.txt  # parse already-extracted text (tests)
+"""
+import argparse
+import json
+import re
+import subprocess
+import sys
+import urllib.request
+from datetime import datetime, timedelta, timezone
+from html import unescape
+from pathlib import Path
+
+LIST_URL = ("https://www.dmc.gov.lk/index.php?option=com_dmcreports&view=reports"
+            "&Itemid=277&report_type_id=6&lang=en")
+BASE = "https://www.dmc.gov.lk"
+LK = timezone(timedelta(hours=5, minutes=30))
+FT = 0.3048
+RIVER_END = {"ganga", "oya", "aru", "river", "ela"}
+
+NUM = r"(\d+(?:\.\d+)?)"
+ROW = re.compile(
+    r"^(?P<name>.+?)\s+(?:(?P<unit>m|ft)\s+)?"
+    rf"(?P<alert>{NUM})\s+(?P<minor>{NUM})\s+(?P<major>{NUM})\s+"
+    rf"(?P<l1>{NUM}|-|--)\s+(?P<l2>{NUM}|-|--)"
+    r"(?:\s+(?P<remarks>Normal|Alert|Minor|Major|Critical)\b)?"
+    r"(?:\s+(?P<trend>Rising|Falling|Steady)\b)?"
+    rf"(?:\s+(?P<rain>{NUM}|-|--))?\s*$",
+    re.IGNORECASE,
+)
+
+
+def http_get(url: str) -> bytes:
+    req = urllib.request.Request(url, headers={"User-Agent": "diya-alert/0.1 (+github.com/dilshana-dasthakeer/diya-alert)"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        return r.read()
+
+
+def latest_pdf_url() -> str:
+    html = http_get(LIST_URL).decode("utf-8", "replace")
+    links = re.findall(r'href="([^"]*images/dmcreports/[^"]+\.pdf)"', html, re.IGNORECASE)
+    if not links:
+        raise SystemExit("No bulletin PDF link found on the DMC page")
+    href = unescape(links[0])
+    href = href.replace(" ", "%20")
+    return href if href.startswith("http") else BASE + "/" + href.lstrip("/")
+
+
+def pdf_to_text(pdf: Path) -> str:
+    out = subprocess.run(["pdftotext", "-layout", str(pdf), "-"], capture_output=True, text=True, check=True)
+    return out.stdout
+
+
+def split_name(name: str):
+    """'Kelani Ganga   Hanwella' -> ('Kelani Ganga', 'Hanwella'). Works with or without wide gaps."""
+    parts = [p.strip() for p in re.split(r"\s{2,}", name.strip()) if p.strip()]
+    if len(parts) >= 2:
+        return parts[0], " ".join(parts[1:])
+    words = name.split()
+    for i, w in enumerate(words[:-1]):
+        if w.lower().strip("().") in RIVER_END:
+            return " ".join(words[: i + 1]), " ".join(words[i + 1:])
+    return (words[0], " ".join(words[1:])) if len(words) > 1 else (name, name)
+
+
+def slug(*parts: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "_", " ".join(parts).lower()).strip("_")
+
+
+def bulletin_time(text: str) -> datetime:
+    m = re.search(r"(\d{1,2})[-\s]([A-Za-z]{3})[a-z]*[-\s,]+(\d{4}).{0,20}?(\d{1,2}):(\d{2})\s*(AM|PM)", text, re.IGNORECASE | re.DOTALL)
+    if not m:
+        return datetime.now(LK).replace(minute=0, second=0, microsecond=0)
+    d, mon, y, hh, mm, ap = m.groups()
+    hour = int(hh) % 12 + (12 if ap.upper() == "PM" else 0)
+    return datetime.strptime(f"{d} {mon[:3].title()} {y}", "%d %b %Y").replace(hour=hour, minute=int(mm), tzinfo=LK)
+
+
+def reading_hours(text: str, issued: datetime):
+    """The bulletin names its two reading columns ('Water Level at 8:00 AM', '... 9:00 AM')."""
+    found = re.findall(r"Water\s+Level\s+at\s+(\d{1,2})(?::(\d{2}))?\s*(AM|PM)", text, re.IGNORECASE)
+    times = []
+    for hh, mm, ap in found[:2]:
+        hour = int(hh) % 12 + (12 if ap.upper() == "PM" else 0)
+        t = issued.replace(hour=hour, minute=int(mm or 0), second=0, microsecond=0)
+        if t > issued + timedelta(hours=1):  # e.g. a 00:30 bulletin quoting 11 PM readings
+            t -= timedelta(days=1)
+        times.append(t)
+    if len(times) == 2:
+        return times
+    return [issued - timedelta(hours=1), issued]
+
+
+def num(v):
+    return None if v is None or v in ("-", "--") else float(v)
+
+
+def parse(text: str):
+    issued = bulletin_time(text)
+    t1, t2 = reading_hours(text, issued)
+    stations, seen = [], set()
+    for raw in text.splitlines():
+        line = raw.rstrip()
+        m = ROW.match(line.strip())
+        if not m:
+            continue
+        river, station = split_name(m["name"])
+        if not river or not station:
+            continue
+        unit = (m["unit"] or "m").lower()
+        k = FT if unit == "ft" else 1.0
+        alert, minor, major = (float(m[x]) * k for x in ("alert", "minor", "major"))
+        if not (alert <= minor <= major):
+            continue  # not a station row
+        key = slug(river, station)
+        if key in seen:
+            continue
+        seen.add(key)
+        l1, l2 = num(m["l1"]), num(m["l2"])
+        readings = [
+            {"time": t.isoformat(), "level": round(v * k, 3)}
+            for t, v in ((t1, l1), (t2, l2)) if v is not None
+        ]
+        stations.append({
+            "key": key,
+            "river": river,
+            "station": station,
+            "unit": unit,
+            "alert": round(alert, 3),
+            "minor": round(minor, 3),
+            "major": round(major, 3),
+            "readings": readings,
+            "remarks": (m["remarks"] or "").title() or None,
+            "trend": (m["trend"] or "").title() or None,
+            "rain24h": num(m["rain"]),
+        })
+    return {"source": "Disaster Management Centre, Sri Lanka (dmc.gov.lk)", "issued": issued.isoformat(), "stations": stations}
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--pdf")
+    ap.add_argument("--text")
+    ap.add_argument("--out", default="data/latest.json")
+    a = ap.parse_args()
+
+    url = None
+    if a.text:
+        text = Path(a.text).read_text()
+    elif a.pdf:
+        text = pdf_to_text(Path(a.pdf))
+    else:
+        url = latest_pdf_url()
+        tmp = Path("/tmp/dmc_latest.pdf")
+        tmp.write_bytes(http_get(url))
+        text = pdf_to_text(tmp)
+
+    data = parse(text)
+    if len(data["stations"]) < 10:
+        sys.exit(f"Parsed only {len(data['stations'])} stations; refusing to publish. The bulletin layout may have changed.")
+    if url:
+        data["pdf"] = url
+    out = Path(a.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    new = json.dumps(data, indent=1, ensure_ascii=False) + "\n"
+    old = out.read_text() if out.exists() else ""
+    # Only the bulletin itself decides whether anything changed.
+    if old and json.loads(old).get("issued") == data["issued"] and json.loads(old).get("stations") == data["stations"]:
+        print("No change")
+        return
+    out.write_text(new)
+    print(f"Wrote {out}: {len(data['stations'])} stations, issued {data['issued']}")
+
+
+if __name__ == "__main__":
+    main()

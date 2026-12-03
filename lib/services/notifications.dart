@@ -16,7 +16,7 @@ class Notifier {
     FloodStatus.alert: ('river_alert', 'Alert level', 'River reached Alert level: be ready', Importance.high),
     FloodStatus.minor: ('river_minor', 'Minor flood warning', 'Prepare to leave', Importance.high),
     FloodStatus.major: ('river_major', 'Major flood alarm', 'Move to higher ground: loud, repeating alarm', Importance.max),
-    FloodStatus.critical: ('river_critical', 'Critical flood alarm', 'Full-screen alarm that rings on silent', Importance.max),
+    FloodStatus.critical: ('river_critical', 'Critical flood alarm', 'Loud alarm and full-screen action page', Importance.max),
   };
   static const _info = ('river_info', 'River updates', 'Early warnings and all-clear messages', Importance.defaultImportance);
 
@@ -86,7 +86,7 @@ class Notifier {
         importance: c.$4,
         priority: loud ? Priority.max : Priority.high,
         category: loud ? AndroidNotificationCategory.alarm : AndroidNotificationCategory.status,
-        fullScreenIntent: status == FloodStatus.critical,
+        fullScreenIntent: status.rank >= FloodStatus.major.rank,
         additionalFlags: loud ? _insistent : null,
         color: status.strong,
         styleInformation: BigTextStyleInformation(body),

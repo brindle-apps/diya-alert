@@ -57,7 +57,7 @@ class WelcomeScreen extends StatelessWidget {
             langButton('English', '', 'en'),
             const SizedBox(height: 8),
             const Center(
-              child: Text('River data from RiverNet.lk gauges',
+              child: Text('River levels from the Disaster Management Centre',
                   style: TextStyle(color: Color(0xFF8FA6C4), fontSize: 12)),
             ),
           ]),

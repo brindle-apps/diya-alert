@@ -50,7 +50,7 @@ class _CriticalScreenState extends State<CriticalScreen> {
   Widget build(BuildContext context) {
     final s = app.s;
     final st = _st;
-    final status = st?.status ?? FloodStatus.critical;
+    final status = st?.status ?? FloodStatus.major;
     final bg = status == FloodStatus.critical ? const Color(0xFF8E0E0E) : const Color(0xFFB01A1A);
     const pale = Color(0xFFFFD9D9);
 

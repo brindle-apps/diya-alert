@@ -1,42 +1,46 @@
-import 'package:diya_alert/data/rivernet_api.dart';
+import 'package:diya_alert/data/dmc_api.dart';
 import 'package:diya_alert/models/station.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// Shape taken from RiverNet's real region-devices response.
+// Same shape that scripts/dmc_fetch.py writes to data/latest.json.
 const sample = '''
-{"results":{"basinRiverDevices":{"ratnapura":[{"unitId":"I97","deviceKey":"2bq292rf6uz","type":"river_level",
-"location":"Kalu Ganga (Ratnapura)","maxLevel":12,"region":"ratnapura","offset":0,"showAlertLevels":true,
-"alertLevels":[{"name":"alert","value":5.2,"color":"#A9FF6E"},{"name":"minor","value":7.5,"color":"#F9E973"},
-{"name":"major","value":9.5,"color":"#FF9B2B"},{"name":"critical","value":10.5,"color":"#EC3E40"}],
-"color":"#1f77b4","constantValueToSubtractReadingFrom":null}]},"basinRainDevices":{}},"debug":[]}
+{"source":"Disaster Management Centre, Sri Lanka (dmc.gov.lk)","issued":"2026-12-03T09:30:00+05:30","stations":[
+ {"key":"mahaweli_ganga_peradeniya","river":"Mahaweli Ganga","station":"Peradeniya","unit":"m",
+  "alert":5.0,"minor":7.0,"major":9.0,
+  "readings":[{"time":"2026-12-03T08:00:00+05:30","level":2.62},{"time":"2026-12-03T09:00:00+05:30","level":2.6}],
+  "remarks":"Normal","trend":null,"rain24h":13.5},
+ {"key":"kalu_ganga_putupaula","river":"Kalu Ganga","station":"Putupaula","unit":"m",
+  "alert":3.0,"minor":4.0,"major":5.0,
+  "readings":[{"time":"2026-12-03T08:00:00+05:30","level":3.2},{"time":"2026-12-03T09:00:00+05:30","level":3.8}],
+  "remarks":"Alert","trend":"Rising","rain24h":21.8}
+]}
 ''';
 
 void main() {
-  test('parses stations and thresholds', () {
-    final list = RiverNetApi.parseStations(sample);
-    expect(list.length, 1);
-    final s = list.first;
-    expect(s.river, 'Kalu Ganga');
-    expect(s.place, 'Ratnapura');
-    expect(s.levels.map((l) => l.value), [5.2, 7.5, 9.5, 10.5]);
+  test('parses stations, thresholds and readings', () {
+    final snap = DmcApi.parse(sample);
+    expect(snap.stations.length, 2);
+    final s = snap.stations.firstWhere((x) => x.deviceKey == 'mahaweli_ganga_peradeniya');
+    expect(s.river, 'Mahaweli Ganga');
+    expect(s.place, 'Peradeniya');
+    expect(s.levels.map((l) => l.value), [5.0, 7.0, 9.0]);
+    expect(snap.readings[s.deviceKey]!.length, 2);
   });
 
   test('status ladder', () {
-    final s = RiverNetApi.parseStations(sample).first;
+    final s = DmcApi.parse(sample).stations.first;
     expect(s.statusFor(2.0), FloodStatus.normal);
-    expect(s.statusFor(5.2), FloodStatus.alert);
-    expect(s.statusFor(8.0), FloodStatus.minor);
-    expect(s.statusFor(9.6), FloodStatus.major);
-    expect(s.statusFor(10.7), FloodStatus.critical);
+    expect(s.statusFor(5.0), FloodStatus.alert);
+    expect(s.statusFor(7.5), FloodStatus.minor);
+    expect(s.statusFor(9.1), FloodStatus.major);
   });
 
-  test('reads Highcharts-style and object-style points', () {
-    expect(RiverNetApi.parseReadings('{"data":[[1764700000000,2.1],[1764700900000,2.2]]}').length, 2);
-    expect(
-        RiverNetApi.parseReadings('{"results":[{"date":"2026-12-03 06:00:00","value":"2.25"},'
-                '{"date":"2026-12-03 06:15:00","value":"2.3"}]}')
-            .last
-            .level,
-        2.3);
+  test('rise rate and time to next level', () {
+    final snap = DmcApi.parse(sample);
+    final s = snap.stations.firstWhere((x) => x.deviceKey == 'kalu_ganga_putupaula');
+    final st = StationState(s, snap.readings[s.deviceKey]!);
+    expect(st.status, FloodStatus.alert); // 3.8 m: above Alert (3.0), below Minor (4.0)
+    expect(st.ratePerHour, closeTo(0.6, 0.01));
+    expect(st.hoursToNext(), closeTo(0.33, 0.05));
   });
 }

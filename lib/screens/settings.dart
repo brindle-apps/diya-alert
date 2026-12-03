@@ -60,7 +60,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       body: ListView(padding: const EdgeInsets.fromLTRB(20, 4, 20, 24), children: [
         const Padding(
           padding: EdgeInsets.only(bottom: 14),
-          child: Text('Warnings get louder as the river gets more dangerous. Major and Critical always ring.',
+          child: Text('Warnings get louder as the river gets more dangerous. Major flood always rings.',
               style: TextStyle(color: Palette.muted, height: 1.5)),
         ),
         _group([
@@ -72,8 +72,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
             await store.setNotifyMinor(v);
             setState(() {});
           }),
-          _stage(FloodStatus.major, 'Loud alarm, repeats until opened', null, null),
-          _stage(FloodStatus.critical, 'Full-screen alarm', null, null),
+          _stage(FloodStatus.major, 'Loud alarm + action screen, repeats until opened', null, null),
+          
         ]),
         _group([
           SwitchListTile(

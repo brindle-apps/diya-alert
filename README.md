@@ -1,6 +1,8 @@
 # Diya Alert
 
-A Flutter app (Android and iOS) that watches the river gauges a person picks and warns them as the water rises:
+A Flutter app (Android and iOS) that watches the river gauges a person picks and warns them as the water rises.
+
+River levels come from the **Disaster Management Centre (DMC)** bulletin "Islandwide Water Level & Rainfall Situation in Major Rivers", published on dmc.gov.lk several times a day. DMC publishes three flood levels per gauge (Alert, Minor flood, Major flood), so those are the stages the app uses:
 
 | Stage | What the phone does |
 |---|---|
@@ -8,12 +10,22 @@ A Flutter app (Android and iOS) that watches the river gauges a person picks and
 | Rising fast (optional) | Quiet note when a river below Alert is rising 0.3 m/hr or more |
 | Alert | Normal notification: "be ready" |
 | Minor flood | Warning with sound and vibration: "prepare to leave" |
-| Major flood | Loud alarm that keeps ringing until opened, repeated every check |
-| Critical | Full-screen alarm over the lock screen, with what to do, 117 and a "tell family I'm safe" button |
+| Major flood | Loud alarm that keeps ringing until opened, repeated every check, with a full "what to do now" screen (117, shelter search, "tell family I'm safe") |
 
-Each stage is announced once, when the river first reaches it. A drop to a lower stage sends one quiet update. Users can switch off Alert and Minor flood; Major and Critical are always on.
+Each stage is announced once, when the river first reaches it. A drop to a lower stage sends one quiet update. Users can switch off Alert and Minor flood; Major is always on.
 
-Thresholds per gauge come from RiverNet.lk (`api/overview/region-devices`).
+## How the data gets to the phone
+
+```
+DMC bulletin (PDF)  ->  GitHub Action every 30 min  ->  data/latest.json  ->  the app
+                        scripts/dmc_fetch.py
+```
+
+The script downloads the newest PDF, reads the station table with `pdftotext`, converts feet to metres, and commits `data/latest.json` when there is a new bulletin. The app reads only that small JSON file.
+
+**The repository must be public** for the app to read `data/latest.json` from `raw.githubusercontent.com` (all of it is public government data). If you prefer a private repo, publish the JSON somewhere else (for example GitHub Pages or any web host) and change `DmcApi.dataUrl` in `lib/data/dmc_api.dart`.
+
+To fill `data/latest.json` for the first time, open the repo's **Actions** tab, choose **Update river data from DMC**, and press **Run workflow**.
 
 ## Run it
 
@@ -27,6 +39,8 @@ flutter pub get
 flutter test
 flutter run
 ```
+
+Parser tests: `python3 scripts/test_dmc_fetch.py`.
 
 ### One Android change after `flutter create`
 
@@ -47,34 +61,40 @@ dependencies {
 }
 ```
 
-The Android permissions (notifications, full-screen alarm, background checks, dialer/SMS/maps) are already in `android/app/src/main/AndroidManifest.xml`.
+The Android permissions are already in `android/app/src/main/AndroidManifest.xml`.
 
 ### Try it without live data
 
 Settings → **Demo data** shows made-up readings, labelled "Demo data" on the home screen. **Send a test alert** shows what a notification looks like.
 
-## Things to finish before release
+## Known limits
 
-1. **Confirm the readings endpoint with RiverNet.** The gauge list and thresholds are confirmed. The readings URL (`api/reports/river-level/chart/<deviceKey>`, in `lib/data/rivernet_api.dart`) is what rivernet.lk's own app calls, but it refused plain requests, so it likely needs extra parameters. The parser accepts the common chart formats, so usually only `readingsUrl()` needs changing. Ask Leecom Scada Systems (who run RiverNet) for permission and the documented API before publishing: the app depends on their service.
-2. **Check `offset` and `constantValueToSubtractReadingFrom`.** `Station.normalise()` assumes level = (constant − raw) + offset. Confirm with RiverNet.
-3. **Server push for reliability.** The phone checks every 15 minutes in the background (Android's minimum). iOS only runs background work when it chooses, and some Android brands kill background apps. For a safety app, add a small server that polls RiverNet every few minutes and sends pushes through Firebase Cloud Messaging; the same server can send SMS to people with no data. `lib/services/monitor.dart` has the alert rules to reuse there.
-4. **Translations.** Only key words are in Sinhala and Tamil (`lib/l10n/strings.dart`); everything else falls back to English. Have a native speaker check and complete both.
-5. **iOS critical alerts.** Ringing on silent needs Apple's Critical Alerts entitlement (apply to Apple). Until then iOS uses time-sensitive notifications.
-6. **"Find a safe place"** opens a Google Maps search. Replace it with the official list of safety centres if DMC publishes one.
+1. **Readings are only as fresh as the bulletin.** DMC publishes about 4–5 bulletins a day, and each gives two readings (for example 8:00 and 9:00). The app can be hours behind a fast-rising river. Rise rate and "time to next level" use those two readings.
+2. **The PDF reader is untested on a real PDF.** It was written from the bulletin's text and tested on sample rows. The first Action run may show that `pdftotext -layout` spaces the columns differently. The script refuses to publish if it finds fewer than 10 stations, so a layout change cannot publish bad data; fix the parser when that happens (`scripts/dmc_fetch.py`).
+3. **No Critical stage.** DMC has no level above Major flood, and the app does not invent one.
+4. **Server push for reliability.** The phone checks every 15 minutes in the background (Android's minimum). iOS only runs background work when it chooses, and some Android brands stop background apps. For a safety app, add a small server that sends pushes through Firebase Cloud Messaging as soon as a new bulletin appears; it can also send SMS to people with no data. `lib/services/monitor.dart` has the alert rules to reuse there.
+5. **Translations.** Only key words are in Sinhala and Tamil (`lib/l10n/strings.dart`); the rest falls back to English. Have a native speaker check and complete both.
+6. **iOS critical alerts.** Ringing on silent needs Apple's Critical Alerts entitlement. Until then iOS uses time-sensitive notifications.
+7. **"Find a safe place"** opens a Google Maps search. Replace it with the official list of safety centres if DMC publishes one.
+8. **DMC's terms.** The data is public, but check dmc.gov.lk for any terms on reuse and credit DMC in the app (it does on the welcome screen).
 
 ## Code map
 
 ```
+scripts/dmc_fetch.py        downloads and reads the DMC bulletin -> data/latest.json
+scripts/test_dmc_fetch.py   tests for the reader
+.github/workflows/dmc-data.yml   runs the script every 30 minutes
+data/latest.json            created by the workflow
 lib/
   main.dart                 start-up, opens the right screen, handles taps on alarms
   app_state.dart            shared objects and colours
   models/station.dart       gauges, stages, readings, rise rate
-  data/rivernet_api.dart    RiverNet API + demo data
-  data/repository.dart      live data with offline fallback
+  data/dmc_api.dart         reads data/latest.json + demo data
+  data/repository.dart      latest bulletin with offline fallback
   data/store.dart           settings and alert history on the phone
   services/monitor.dart     the alert rules + 15-minute background check
   services/notifications.dart  one channel per stage; alarm sound; full-screen intent
-  screens/                  welcome, setup, home, detail, critical, settings
+  screens/                  welcome, setup, home, detail, critical (action screen), settings
   widgets/common.dart       status chip, level bar, chart
-test/parse_test.dart        tests using RiverNet's real response shape
+test/parse_test.dart        tests for reading latest.json
 ```
