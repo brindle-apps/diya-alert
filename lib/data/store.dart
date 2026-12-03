@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../models/station.dart';
+
 /// Everything the app remembers on the phone. Also used by the background check,
 /// so it must not depend on Flutter widgets.
 class Store {

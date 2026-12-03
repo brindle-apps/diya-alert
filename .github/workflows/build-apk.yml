@@ -28,6 +28,7 @@ jobs:
           flutter create . --platforms=android --project-name diya_alert --org lk.diyaalert
           # flutter create writes template files; put ours back
           git checkout -- lib test pubspec.yaml analysis_options.yaml android/app/src/main/AndroidManifest.xml
+          rm -f test/widget_test.dart   # sample test added by flutter create
           python3 scripts/patch_android.py
 
       - run: flutter pub get

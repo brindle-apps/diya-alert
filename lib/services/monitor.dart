@@ -74,7 +74,7 @@ class Monitor {
           await Notifier.info(
             station: station,
             title: 'Rising fast · $where',
-            body: '$lv and rising ${rate!.toStringAsFixed(1)} m/hr.'
+            body: '$lv and rising ${rate.toStringAsFixed(1)} m/hr.'
                 '${hrs != null ? ' Could reach Alert level in about ${hrs.ceil()} h.' : ''}',
           );
           await store.p.setBool(key, true);
