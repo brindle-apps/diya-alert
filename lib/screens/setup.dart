@@ -80,7 +80,7 @@ class _SetupScreenState extends State<SetupScreen> {
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
                     Text(_error!, textAlign: TextAlign.center),
                     const SizedBox(height: 12),
-                    FilledButton(onPressed: _load, child: const Text('Try again')),
+                    FilledButton(onPressed: _load, child: Text(s.t('tryAgain'))),
                   ]),
                 ),
               )
@@ -89,7 +89,7 @@ class _SetupScreenState extends State<SetupScreen> {
             else ...[
               TextField(
                 decoration: InputDecoration(
-                  hintText: 'Search a river or place',
+                  hintText: s.t('searchHint'),
                   prefixIcon: const Icon(Icons.search),
                   filled: true,
                   fillColor: Colors.white,
@@ -102,7 +102,7 @@ class _SetupScreenState extends State<SetupScreen> {
                 DropdownButtonFormField<String>(
                   value: _region,
                   decoration: InputDecoration(
-                    labelText: 'River',
+                    labelText: s.t('riverLabel'),
                     filled: true,
                     fillColor: Colors.white,
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
@@ -114,7 +114,7 @@ class _SetupScreenState extends State<SetupScreen> {
                 ),
               if (_picked.isNotEmpty) ...[
                 const SizedBox(height: 12),
-                Text('Watching now', style: const TextStyle(fontSize: 13, color: Palette.muted)),
+                Text(s.t('watchingNow'), style: const TextStyle(fontSize: 13, color: Palette.muted)),
                 const SizedBox(height: 6),
                 Wrap(spacing: 8, runSpacing: 4, children: [
                   for (final st in all.where((x) => _picked.contains(x.deviceKey)))
@@ -125,7 +125,7 @@ class _SetupScreenState extends State<SetupScreen> {
                 ]),
               ],
               const SizedBox(height: 14),
-              Text(_query.isEmpty ? s.t('riversHere') : 'Matches',
+              Text(_query.isEmpty ? s.t('riversHere') : s.t('matches'),
                   style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
               const SizedBox(height: 2),
               Text(s.t('tickToWatch'), style: const TextStyle(fontSize: 13, color: Palette.muted)),
@@ -176,7 +176,7 @@ class _SetupScreenState extends State<SetupScreen> {
           controlAffinity: ListTileControlAffinity.leading,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           title: Text(st.river, style: const TextStyle(fontWeight: FontWeight.w600)),
-          subtitle: Text('${st.place} gauge'),
+          subtitle: Text(app.s.f('gauge', {'p': st.place})),
           onChanged: (v) => setState(() => v == true ? _picked.add(st.deviceKey) : _picked.remove(st.deviceKey)),
         ),
       ),

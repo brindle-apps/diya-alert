@@ -54,9 +54,9 @@ class WelcomeScreen extends StatelessWidget {
             langButton('தமிழ்', 'Tamil', 'ta'),
             langButton('English', '', 'en'),
             const SizedBox(height: 8),
-            const Center(
-              child: Text('River levels from the Disaster Management Centre',
-                  style: TextStyle(color: Color(0xFF8FA6C4), fontSize: 12)),
+            Center(
+              child: Text(s.t('dmcLine'),
+                  style: const TextStyle(color: Color(0xFF8FA6C4), fontSize: 12)),
             ),
           ]),
         ),

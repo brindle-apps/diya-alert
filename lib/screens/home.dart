@@ -78,9 +78,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         title: Text(s.t('myRivers'), style: const TextStyle(fontWeight: FontWeight.w700)),
         actions: [
           if (app.store.demoMode)
-            const Padding(
-              padding: EdgeInsets.only(right: 4),
-              child: Chip(label: Text('Demo data'), visualDensity: VisualDensity.compact),
+            Padding(
+              padding: const EdgeInsets.only(right: 4),
+              child: Chip(label: Text(s.t('demo')), visualDensity: VisualDensity.compact),
             ),
           IconButton(
             tooltip: s.t('addRiver'),
@@ -148,13 +148,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       final alert = station.levelFor(FloodStatus.alert);
       detail = alert == null
           ? s.action(status)
-          : '${(alert.value - level).toStringAsFixed(2)} m ${s.t('belowAlert')} · ${s.t('updated')} ${ago(st.latest!.time)}';
+          : '${s.f('belowAlertFmt', {'n': (alert.value - level).toStringAsFixed(2)})} · ${s.t('updated')} ${ago(st.latest!.time)}';
     } else {
       final hrs = st.hoursToNext();
       final next = station.nextAbove(level);
       detail = s.action(status) +
           (hrs != null && next != null && hrs < 48
-              ? ' ${s.status(next.status)} (${next.value} m) in about ${hrs.ceil()} h.'
+              ? ' ${s.f('reachIn', {'s': s.status(next.status), 'v': '${next.value}', 'h': '${hrs.ceil()}'})}'
               : '');
     }
 
@@ -203,7 +203,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     style: FilledButton.styleFrom(backgroundColor: status.strong),
                     onPressed: () => Navigator.of(context).push(
                         MaterialPageRoute(builder: (_) => CriticalScreen(deviceKey: station.deviceKey))),
-                    child: const Text('What to do now', style: TextStyle(fontWeight: FontWeight.w700)),
+                    child: Text(s.t('whatToDo'), style: const TextStyle(fontWeight: FontWeight.w700)),
                   ),
                 ),
               ],

@@ -80,10 +80,11 @@ String fmtM(double v) => '${v.toStringAsFixed(2)} m';
 
 String ago(DateTime t) {
   final d = DateTime.now().difference(t);
-  if (d.inMinutes < 1) return 'just now';
-  if (d.inMinutes < 60) return '${d.inMinutes} min ago';
-  if (d.inHours < 24) return '${d.inHours} h ago';
-  return '${d.inDays} d ago';
+  final s = app.s;
+  if (d.inMinutes < 1) return s.t('agoNow');
+  if (d.inMinutes < 60) return s.f('agoMin', {'n': '${d.inMinutes}'});
+  if (d.inHours < 24) return s.f('agoHour', {'n': '${d.inHours}'});
+  return s.f('agoDay', {'n': '${d.inDays}'});
 }
 
 class TrendLabel extends StatelessWidget {

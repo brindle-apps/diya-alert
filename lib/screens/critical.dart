@@ -35,7 +35,7 @@ class _CriticalScreenState extends State<CriticalScreen> {
 
   Future<void> _open(Uri uri) async {
     if (!await launchUrl(uri, mode: LaunchMode.externalApplication) && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not open that on this phone')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(app.s.t('cantOpen'))));
     }
   }
 
@@ -100,7 +100,7 @@ class _CriticalScreenState extends State<CriticalScreen> {
                   ]),
                 ),
                 if (st.ratePerHour != null && st.ratePerHour! > 0.02)
-                  Text('Rising ${st.ratePerHour!.toStringAsFixed(1)} m/hr',
+                  Text('${s.t('rising')} ${st.ratePerHour!.toStringAsFixed(1)} m/hr',
                       style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
               ]),
             ),
@@ -130,7 +130,7 @@ class _CriticalScreenState extends State<CriticalScreen> {
           const SizedBox(height: 6),
           TextButton(
             onPressed: () => _open(Uri.parse('tel:0112136222')),
-            child: const Text('117 busy? DMC line 011 213 6222', style: TextStyle(color: pale)),
+            child: Text(s.t('busy117'), style: const TextStyle(color: pale)),
           ),
           TextButton(
             onPressed: () async {

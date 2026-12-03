@@ -62,8 +62,8 @@ class Monitor {
           station: station,
           title: '${s.status(now)} · $where',
           body: now == FloodStatus.normal
-              ? 'The river is back to normal ($lv).'
-              : 'The river is going down: now $lv. ${s.action(now)}',
+              ? s.f('backNormal', {'lv': lv})
+              : '${s.f('goingDown', {'lv': lv})}${s.action(now)}',
         );
       } else if (now == FloodStatus.normal && store.earlyWarning) {
         final alert = station.levelFor(FloodStatus.alert)?.value;
@@ -73,9 +73,9 @@ class Monitor {
           final hrs = st.hoursToNext();
           await Notifier.info(
             station: station,
-            title: 'Rising fast · $where',
-            body: '$lv and rising ${rate.toStringAsFixed(1)} m/hr.'
-                '${hrs != null ? ' Could reach Alert level in about ${hrs.ceil()} h.' : ''}',
+            title: '${s.t('risingFastTitle')} · $where',
+            body: s.f('risingFastBody', {'lv': lv, 'r': rate.toStringAsFixed(1)}) +
+                (hrs != null ? s.f('couldReach', {'h': '${hrs.ceil()}'}) : ''),
           );
           await store.p.setBool(key, true);
         } else if (!rising) {

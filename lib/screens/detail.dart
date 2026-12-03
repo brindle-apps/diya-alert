@@ -31,7 +31,7 @@ class _DetailScreenState extends State<DetailScreen> {
       appBar: AppBar(
         title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(station.river, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 20)),
-          Text('${station.place} gauge', style: const TextStyle(fontSize: 13, color: Palette.muted)),
+          Text(s.f('gauge', {'p': station.place}), style: const TextStyle(fontSize: 13, color: Palette.muted)),
         ]),
       ),
       body: RefreshIndicator(
@@ -40,7 +40,7 @@ class _DetailScreenState extends State<DetailScreen> {
           _box(Row(children: [
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('Now', style: TextStyle(fontSize: 13, color: Palette.muted)),
+                Text(s.t('nowLabel'), style: const TextStyle(fontSize: 13, color: Palette.muted)),
                 Text(level == null ? '—' : fmtM(level),
                     style: const TextStyle(fontSize: 36, fontWeight: FontWeight.w700)),
                 Text(
@@ -58,7 +58,7 @@ class _DetailScreenState extends State<DetailScreen> {
           ])),
           const SizedBox(height: 14),
           _box(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('Last readings', style: TextStyle(fontSize: 13, color: Palette.muted)),
+            Text(s.t('lastReadings'), style: const TextStyle(fontSize: 13, color: Palette.muted)),
             const SizedBox(height: 8),
             LevelChart(_st),
           ])),
@@ -91,8 +91,8 @@ class _DetailScreenState extends State<DetailScreen> {
           _box(
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Notify me for this river', style: TextStyle(fontWeight: FontWeight.w600)),
-              subtitle: const Text('From Alert level upward'),
+              title: Text(s.t('notifyThis'), style: const TextStyle(fontWeight: FontWeight.w600)),
+              subtitle: Text(s.t('fromAlert')),
               value: watched,
               onChanged: (v) async {
                 final keys = {...app.store.watched};

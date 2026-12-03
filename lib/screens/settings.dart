@@ -36,20 +36,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
         title: Text(app.s.status(st), style: const TextStyle(fontWeight: FontWeight.w700)),
         subtitle: Text(sub),
         trailing: value == null
-            ? const Text('Always on', style: TextStyle(fontSize: 12, color: Palette.muted, fontWeight: FontWeight.w600))
+            ? Text(app.s.t('alwaysOn'), style: const TextStyle(fontSize: 12, color: Palette.muted, fontWeight: FontWeight.w600))
             : Switch(value: value, onChanged: onChanged),
       );
 
   Future<void> _test(FloodStatus stage) async {
     final all = await app.repo.watchedStations();
     if (all.isEmpty) {
-      _say('Pick at least one river first.');
+      _say(app.s.t('pickRiverFirst'));
       return;
     }
     if (!await Notifier.enabled()) {
       await Notifier.requestPermissions();
       if (!await Notifier.enabled()) {
-        _say('Notifications are switched off for Flood Alert. Turn them on in your phone Settings > Apps > Flood Alert > Notifications.');
+        _say(app.s.t('notifOff'));
         return;
       }
     }
@@ -60,7 +60,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _ => ('Alert level · $river', 'TEST: this is how an Alert-level notification looks.'),
     };
     await Notifier.flood(station: all.first, status: stage, title: text.$1, body: text.$2);
-    _say('Test sent. Pull down your notification bar to see it.');
+    _say(app.s.t('testSent'));
   }
 
   void _say(String m) {
@@ -75,27 +75,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(s.t('settings'), style: const TextStyle(fontWeight: FontWeight.w700))),
       body: ListView(padding: const EdgeInsets.fromLTRB(20, 4, 20, 24), children: [
-        const Padding(
-          padding: EdgeInsets.only(bottom: 14),
-          child: Text('Warnings get louder as the river gets more dangerous. Major flood always rings.',
-              style: TextStyle(color: Palette.muted, height: 1.5)),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 14),
+          child: Text(s.t('settingsIntro'), style: const TextStyle(color: Palette.muted, height: 1.5)),
         ),
         _group([
-          _stage(FloodStatus.alert, 'Normal notification', store.notifyAlert, (v) async {
+          _stage(FloodStatus.alert, s.t('stageAlertSub'), store.notifyAlert, (v) async {
             await store.setNotifyAlert(v);
             setState(() {});
           }),
-          _stage(FloodStatus.minor, 'Warning sound + vibration', store.notifyMinor, (v) async {
+          _stage(FloodStatus.minor, s.t('stageMinorSub'), store.notifyMinor, (v) async {
             await store.setNotifyMinor(v);
             setState(() {});
           }),
-          _stage(FloodStatus.major, 'Loud alarm + action screen, repeats until opened', null, null),
+          _stage(FloodStatus.major, s.t('stageMajorSub'), null, null),
           
         ]),
         _group([
           SwitchListTile(
-            title: const Text('Early warning', style: TextStyle(fontWeight: FontWeight.w600)),
-            subtitle: const Text('Tell me when a river is rising fast, before it reaches Alert'),
+            title: Text(s.t('earlyTitle'), style: const TextStyle(fontWeight: FontWeight.w600)),
+            subtitle: Text(s.t('earlySub')),
             value: store.earlyWarning,
             onChanged: (v) async {
               await store.setEarlyWarning(v);
@@ -112,9 +111,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
             child: TextField(
               controller: _family,
               keyboardType: TextInputType.phone,
-              decoration: const InputDecoration(
-                labelText: 'Family phone numbers',
-                helperText: "Get your \"I'm safe\" message. Separate with commas.",
+              decoration: InputDecoration(
+                labelText: s.t('familyLabel'),
+                helperText: s.t('familyHelp'),
               ),
               onChanged: (v) => store.setFamilyNumbers(
                   v.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList()),
@@ -123,7 +122,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ]),
         _group([
           ListTile(
-            title: const Text('Language', style: TextStyle(fontWeight: FontWeight.w600)),
+            title: Text(s.t('language'), style: const TextStyle(fontWeight: FontWeight.w600)),
             trailing: SegmentedButton<String>(
               showSelectedIcon: false,
               segments: const [
@@ -139,8 +138,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
           SwitchListTile(
-            title: const Text('Demo data', style: TextStyle(fontWeight: FontWeight.w600)),
-            subtitle: const Text('Show made-up readings to try the app. Turn off for real alerts.'),
+            title: Text(s.t('demo'), style: const TextStyle(fontWeight: FontWeight.w600)),
+            subtitle: Text(s.t('demoSub')),
             value: store.demoMode,
             onChanged: (v) async {
               await store.setDemoMode(v);
@@ -148,14 +147,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
             },
           ),
         ]),
-        const Padding(
-          padding: EdgeInsets.only(top: 4, bottom: 4),
-          child: Text('Send a test alert', style: TextStyle(fontWeight: FontWeight.w700)),
+        Padding(
+          padding: const EdgeInsets.only(top: 4, bottom: 4),
+          child: Text(s.t('sendTest'), style: const TextStyle(fontWeight: FontWeight.w700)),
         ),
         Wrap(spacing: 8, children: [
-          OutlinedButton(onPressed: () => _test(FloodStatus.alert), child: const Text('Alert')),
-          OutlinedButton(onPressed: () => _test(FloodStatus.minor), child: const Text('Minor')),
-          OutlinedButton(onPressed: () => _test(FloodStatus.major), child: const Text('Major')),
+          OutlinedButton(onPressed: () => _test(FloodStatus.alert), child: Text(s.status(FloodStatus.alert))),
+          OutlinedButton(onPressed: () => _test(FloodStatus.minor), child: Text(s.status(FloodStatus.minor))),
+          OutlinedButton(onPressed: () => _test(FloodStatus.major), child: Text(s.status(FloodStatus.major))),
         ]),
       ]),
     );
