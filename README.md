@@ -20,7 +20,8 @@ Thresholds per gauge come from RiverNet.lk (`api/overview/region-devices`).
 You need Flutter 3.27 or newer.
 
 ```bash
-cd diya_alert
+git clone https://github.com/dilshana-dasthakeer/diya-alert.git
+cd diya-alert
 flutter create . --platforms=android,ios --project-name diya_alert   # adds the platform folders; keeps the files already here
 flutter pub get
 flutter test
