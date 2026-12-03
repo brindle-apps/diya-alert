@@ -40,15 +40,32 @@ class _SettingsScreenState extends State<SettingsScreen> {
             : Switch(value: value, onChanged: onChanged),
       );
 
-  Future<void> _test() async {
+  Future<void> _test(FloodStatus stage) async {
     final all = await app.repo.watchedStations();
-    if (all.isEmpty) return;
-    await Notifier.flood(
-      station: all.first,
-      status: FloodStatus.alert,
-      title: 'Test alert · ${all.first.river}',
-      body: 'This is only a test. Alerts for your rivers will look like this.',
-    );
+    if (all.isEmpty) {
+      _say('Pick at least one river first.');
+      return;
+    }
+    if (!await Notifier.enabled()) {
+      await Notifier.requestPermissions();
+      if (!await Notifier.enabled()) {
+        _say('Notifications are switched off for Diya Alert. Turn them on in your phone Settings > Apps > Diya Alert > Notifications.');
+        return;
+      }
+    }
+    final river = all.first.river;
+    final text = switch (stage) {
+      FloodStatus.minor => ('Minor flood warning · $river', 'TEST: this is how a Minor flood warning looks and sounds.'),
+      FloodStatus.major => ('MAJOR FLOOD · $river', 'TEST: this is how a Major flood alarm looks. It rings until you open it.'),
+      _ => ('Alert level · $river', 'TEST: this is how an Alert-level notification looks.'),
+    };
+    await Notifier.flood(station: all.first, status: stage, title: text.$1, body: text.$2);
+    _say('Test sent. Pull down your notification bar to see it.');
+  }
+
+  void _say(String m) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m), duration: const Duration(seconds: 6)));
   }
 
   @override
@@ -131,7 +148,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
             },
           ),
         ]),
-        TextButton(onPressed: _test, child: const Text('Send a test alert')),
+        const Padding(
+          padding: EdgeInsets.only(top: 4, bottom: 4),
+          child: Text('Send a test alert', style: TextStyle(fontWeight: FontWeight.w700)),
+        ),
+        Wrap(spacing: 8, children: [
+          OutlinedButton(onPressed: () => _test(FloodStatus.alert), child: const Text('Alert')),
+          OutlinedButton(onPressed: () => _test(FloodStatus.minor), child: const Text('Minor')),
+          OutlinedButton(onPressed: () => _test(FloodStatus.major), child: const Text('Major')),
+        ]),
       ]),
     );
   }

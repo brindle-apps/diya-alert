@@ -62,9 +62,15 @@ class Notifier {
   static Future<void> requestPermissions() async {
     final android = plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
     await android?.requestNotificationsPermission();
-    await android?.requestFullScreenIntentPermission();
     final ios = plugin.resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>();
     await ios?.requestPermissions(alert: true, badge: true, sound: true);
+  }
+
+  /// True when Android lets this app show notifications (false after the user denied or switched them off).
+  static Future<bool> enabled() async {
+    final android = plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    if (android == null) return true;
+    return await android.areNotificationsEnabled() ?? true;
   }
 
   static int _id(Station s) => s.deviceKey.hashCode & 0x7fffffff;
