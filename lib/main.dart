@@ -47,7 +47,7 @@ class DiyaApp extends StatelessWidget {
                 ? const SetupScreen(firstRun: true)
                 : const HomeScreen();
         return MaterialApp(
-          title: 'Diya Alert',
+          title: 'Flood Alert',
           debugShowCheckedModeBanner: false,
           navigatorKey: navigatorKey,
           theme: ThemeData(

@@ -75,6 +75,6 @@ jobs:
             FILES="$FILES diya-alert-v${V}.aab"
           fi
           gh release create "v${V}" $FILES \
-            --title "Diya Alert v${V}" \
+            --title "Flood Alert v${V}" \
             --notes "Build v${V}, built $(date -u +%Y-%m-%d\ %H:%M) UTC from commit ${GITHUB_SHA::7}. Not an official DMC app." \
             --latest

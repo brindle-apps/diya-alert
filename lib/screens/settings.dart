@@ -49,7 +49,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (!await Notifier.enabled()) {
       await Notifier.requestPermissions();
       if (!await Notifier.enabled()) {
-        _say('Notifications are switched off for Diya Alert. Turn them on in your phone Settings > Apps > Diya Alert > Notifications.');
+        _say('Notifications are switched off for Flood Alert. Turn them on in your phone Settings > Apps > Flood Alert > Notifications.');
         return;
       }
     }

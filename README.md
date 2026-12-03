@@ -1,4 +1,4 @@
-# Diya Alert
+# Flood Alert
 
 A Flutter app (Android and iOS) that watches the river gauges a person picks and warns them as the water rises.
 

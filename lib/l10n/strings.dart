@@ -8,7 +8,7 @@ class S {
 
   static const _t = <String, Map<String, String>>{
     'en': {
-      'appName': 'Diya Alert',
+      'appName': 'Flood Alert',
       'tagline': 'Know when your river rises. We watch the water level for you and warn you before a flood reaches your area.',
       'chooseLanguage': 'Choose your language',
       'whereLive': 'Where do you live?',

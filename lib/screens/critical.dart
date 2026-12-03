@@ -42,7 +42,7 @@ class _CriticalScreenState extends State<CriticalScreen> {
   Future<void> _tellFamily() async {
     final nums = app.store.familyNumbers;
     final where = _st == null ? '' : ' (${_st!.station.place})';
-    final body = Uri.encodeComponent("I'm safe$where. Sent from Diya Alert.");
+    final body = Uri.encodeComponent("I'm safe$where. Sent from Flood Alert.");
     await _open(Uri.parse('sms:${nums.join(',')}?body=$body'));
   }
 
