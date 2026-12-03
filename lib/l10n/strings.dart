@@ -8,6 +8,7 @@ class S {
 
   static const _t = <String, Map<String, String>>{
     'en': {
+      'watchingN': 'Watching {n} river(s)',
       'staleWarn': 'This data is {h} h old. The DMC may not have published a newer bulletin yet.',
       'share': 'Share',
       'shareText': '{river} ({place}): {status}, {lv}. Sent from Flood Alert.',
@@ -115,6 +116,7 @@ class S {
       'couldReach': ' Could reach Alert level in about {h} h.',
     },
     'si': {
+      'watchingN': 'ගංගා {n}ක් නිරීක්ෂණය කරයි',
       'staleWarn': 'මෙම දත්ත පැය {h}කට පැරණියි. DMC එක තවම නව වාර්තාවක් නිකුත් කර නොතිබිය හැක.',
       'share': 'බෙදාගන්න',
       'shareText': '{river} ({place}): {status}, {lv}. ගංවතුර අනතුරු ඇඟවීම මඟින් යැවිණි.',
@@ -222,6 +224,7 @@ class S {
       'couldReach': ' පැය {h}කින් පමණ අනතුරු මට්ටමට ළඟා විය හැක.',
     },
     'ta': {
+      'watchingN': '{n} ஆறுகள் கண்காணிப்பில்',
       'staleWarn': 'இந்தத் தரவு {h} மணி நேரம் பழையது. DMC புதிய அறிக்கையை இன்னும் வெளியிடாமல் இருக்கலாம்.',
       'share': 'பகிர்',
       'shareText': '{river} ({place}): {status}, {lv}. வெள்ள எச்சரிக்கை செயலி மூலம் அனுப்பப்பட்டது.',

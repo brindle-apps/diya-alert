@@ -76,7 +76,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(s.t('myRivers'), style: const TextStyle(fontWeight: FontWeight.w700)),
+        title: Text(s.t('appName'), style: const TextStyle(fontWeight: FontWeight.w800)),
         actions: [
           if (app.store.demoMode)
             Padding(
@@ -117,7 +117,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             worst == FloodStatus.normal
                 ? _banner(Icons.check, s.t('allSafe'), FloodStatus.normal.chip, FloodStatus.normal.ink)
                 : _banner(Icons.warning_amber_rounded, s.t('notSafe'), worst.chip, worst.ink),
-            const SizedBox(height: 14),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 14, 4, 10),
+              child: Text(s.f('watchingN', {'n': '${states.length}'}),
+                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Palette.muted)),
+            ),
             for (final st in states) _card(st),
             const SizedBox(height: 4),
             OutlinedButton.icon(
