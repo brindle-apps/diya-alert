@@ -18,6 +18,7 @@ import json
 import re
 import subprocess
 import sys
+import time
 import urllib.request
 from datetime import datetime, timedelta, timezone
 from html import unescape
@@ -42,10 +43,30 @@ ROW = re.compile(
 )
 
 
+UA = "Mozilla/5.0 (compatible; diya-alert/0.1; +https://github.com/dilshana-dasthakeer/diya-alert)"
+
+
 def http_get(url: str) -> bytes:
-    req = urllib.request.Request(url, headers={"User-Agent": "diya-alert/0.1 (+github.com/dilshana-dasthakeer/diya-alert)"})
-    with urllib.request.urlopen(req, timeout=60) as r:
-        return r.read()
+    """Download with retries. dmc.gov.lk sometimes drops TLS connections, so after three
+    Python attempts we fall back to curl (different TLS stack and HTTP/1.1 only)."""
+    last = None
+    for attempt in range(3):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "*/*"})
+            with urllib.request.urlopen(req, timeout=60) as r:
+                return r.read()
+        except Exception as e:  # noqa: BLE001
+            last = e
+            print(f"urllib attempt {attempt + 1} failed: {e}", file=sys.stderr)
+            time.sleep(3 * (attempt + 1))
+    for extra in ([], ["--tlsv1.2", "--ciphers", "DEFAULT@SECLEVEL=0"]):
+        cmd = ["curl", "-fsSL", "--http1.1", "--retry", "3", "--retry-delay", "3", "--max-time", "90",
+               "-A", UA, *extra, url]
+        res = subprocess.run(cmd, capture_output=True)
+        if res.returncode == 0 and res.stdout:
+            return res.stdout
+        print(f"curl {' '.join(extra) or '(default)'} failed ({res.returncode}): {res.stderr.decode()[:200]}", file=sys.stderr)
+    raise SystemExit(f"Could not download {url}: {last}")
 
 
 def latest_pdf_url() -> str:
