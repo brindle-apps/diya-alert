@@ -31,7 +31,7 @@ LK = timezone(timedelta(hours=5, minutes=30))
 FT = 0.3048
 RIVER_END = {"ganga", "oya", "aru", "river", "ela"}
 
-NUM = r"(\d+(?:\.\d+)?)"
+NUM = r"(-?\d+(?:\.\d+)?)"
 ROW = re.compile(
     r"^(?P<name>.+?)\s+(?:(?P<unit>m|ft)\s+)?"
     rf"(?P<alert>{NUM})\s+(?P<minor>{NUM})\s+(?P<major>{NUM})\s+"
@@ -101,46 +101,104 @@ def slug(*parts: str) -> str:
 
 
 def bulletin_time(text: str) -> datetime:
-    m = re.search(r"(\d{1,2})[-\s]([A-Za-z]{3})[a-z]*[-\s,]+(\d{4}).{0,20}?(\d{1,2}):(\d{2})\s*(AM|PM)", text, re.IGNORECASE | re.DOTALL)
-    if not m:
+    """Header line looks like: 'DATE :  3-Dec-2026        TIME :  9:30 AM'."""
+    d = re.search(r"DATE\s*:\s*(\d{1,2})[-\s]([A-Za-z]{3})[a-z]*[-\s](\d{4})", text)
+    t = re.search(r"TIME\s*:\s*(\d{1,2}):(\d{2})\s*(AM|PM)", text, re.IGNORECASE)
+    if not (d and t):
         return datetime.now(LK).replace(minute=0, second=0, microsecond=0)
-    d, mon, y, hh, mm, ap = m.groups()
-    hour = int(hh) % 12 + (12 if ap.upper() == "PM" else 0)
-    return datetime.strptime(f"{d} {mon[:3].title()} {y}", "%d %b %Y").replace(hour=hour, minute=int(mm), tzinfo=LK)
+    hour = int(t[1]) % 12 + (12 if t[3].upper() == "PM" else 0)
+    day = datetime.strptime(f"{d[1]} {d[2].title()} {d[3]}", "%d %b %Y")
+    return day.replace(hour=hour, minute=int(t[2]), tzinfo=LK)
 
 
 def reading_hours(text: str, issued: datetime):
-    """The bulletin names its two reading columns ('Water Level at 8:00 AM', '... 9:00 AM')."""
-    found = re.findall(r"Water\s+Level\s+at\s+(\d{1,2})(?::(\d{2}))?\s*(AM|PM)", text, re.IGNORECASE)
+    """The header names the two reading columns on one line: '8:00 AM 9:00 AM'."""
+    m = re.search(r"(\d{1,2}):(\d{2})\s*(AM|PM)\s+(\d{1,2}):(\d{2})\s*(AM|PM)", text, re.IGNORECASE)
+    if not m:
+        return [issued - timedelta(hours=1), issued]
     times = []
-    for hh, mm, ap in found[:2]:
+    for hh, mm, ap in ((m[1], m[2], m[3]), (m[4], m[5], m[6])):
         hour = int(hh) % 12 + (12 if ap.upper() == "PM" else 0)
-        t = issued.replace(hour=hour, minute=int(mm or 0), second=0, microsecond=0)
+        t = issued.replace(hour=hour, minute=int(mm), second=0, microsecond=0)
         if t > issued + timedelta(hours=1):  # e.g. a 00:30 bulletin quoting 11 PM readings
             t -= timedelta(days=1)
         times.append(t)
-    if len(times) == 2:
-        return times
-    return [issued - timedelta(hours=1), issued]
+    return times
 
 
 def num(v):
     return None if v is None or v in ("-", "--") else float(v)
 
 
+BASIN = re.compile(r"^.*\(RB\s*\d+\)\s*")
+
+
+def clean_river(r: str) -> str:
+    return BASIN.sub("", r).strip() or r.strip()
+
+
+def clean_station(st: str) -> str:
+    return re.sub(r"\s*\(([^)]*)\)", r" - \1", st).strip(" -")
+
+
+def indent(line: str) -> int:
+    return len(line) - len(line.lstrip())
+
+
+def column_guess(lines):
+    """Where the River and Station columns start, learned from ordinary rows."""
+    rs, ss = [], []
+    for raw in lines:
+        m = ROW.match(raw.strip())
+        if not m:
+            continue
+        parts = re.split(r"\s{2,}", raw.strip())
+        if len(parts) >= 2 and m["unit"]:
+            rs.append(indent(raw))
+            ss.append(raw.index(parts[1], indent(raw) + len(parts[0])))
+    if not rs:
+        return 19, 43
+    rs.sort(), ss.sort()
+    return rs[len(rs) // 2], ss[len(ss) // 2]
+
+
+def orphan_name(pending, river_col, station_col):
+    """A row whose name wrapped over several lines: the numbers line has only the unit.
+    The name pieces are the text lines just before it, placed by their column."""
+    mid = (river_col + station_col) / 2
+    river, station = [], []
+    for raw in pending[-4:]:
+        if indent(raw) <= river_col - 6:  # basin label column, e.g. 'Kuda Ganga (RB 05)'
+            continue
+        (river if indent(raw) < mid else station).append(raw.strip())
+    return " ".join(river), " ".join(station)
+
+
 def parse(text: str):
     issued = bulletin_time(text)
     t1, t2 = reading_hours(text, issued)
-    stations, seen = [], set()
-    for raw in text.splitlines():
+    lines = text.splitlines()
+    river_col, station_col = column_guess(lines)
+    stations, seen, pending = [], set(), []
+    for raw in lines:
         line = raw.rstrip()
+        if not line.strip():
+            continue
         m = ROW.match(line.strip())
         if not m:
+            pending.append(line)
             continue
-        river, station = split_name(m["name"])
+        name, unit = m["name"].strip(), (m["unit"] or "").lower()
+        if name.lower() in ("m", "ft") and not unit:
+            unit = name.lower()
+            river, station = orphan_name(pending, river_col, station_col)
+        else:
+            river, station = split_name(name)
+        pending = []
+        river, station = clean_river(river), clean_station(station)
         if not river or not station:
             continue
-        unit = (m["unit"] or "m").lower()
+        unit = unit or "m"
         k = FT if unit == "ft" else 1.0
         alert, minor, major = (float(m[x]) * k for x in ("alert", "minor", "major"))
         if not (alert <= minor <= major):

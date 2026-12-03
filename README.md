@@ -70,7 +70,7 @@ Settings → **Demo data** shows made-up readings, labelled "Demo data" on the h
 ## Known limits
 
 1. **Readings are only as fresh as the bulletin.** DMC publishes about 4–5 bulletins a day, and each gives two readings (for example 8:00 and 9:00). The app can be hours behind a fast-rising river. Rise rate and "time to next level" use those two readings.
-2. **The PDF reader is untested on a real PDF.** It was written from the bulletin's text and tested on sample rows. The first Action run may show that `pdftotext -layout` spaces the columns differently. The script refuses to publish if it finds fewer than 10 stations, so a layout change cannot publish bad data; fix the parser when that happens (`scripts/dmc_fetch.py`).
+2. **The bulletin reader depends on DMC's layout.** It is tested against a real bulletin (`scripts/fixtures/`), including wrapped station names and a negative level. If DMC changes the layout the job refuses to publish (fewer than 10 stations) rather than publish bad data, and the workflow run shows as failed; `data/last_bulletin.txt` holds the raw text of the last bulletin to help fix it.
 3. **No Critical stage.** DMC has no level above Major flood, and the app does not invent one.
 4. **Server push for reliability.** The phone checks every 15 minutes in the background (Android's minimum). iOS only runs background work when it chooses, and some Android brands stop background apps. For a safety app, add a small server that sends pushes through Firebase Cloud Messaging as soon as a new bulletin appears; it can also send SMS to people with no data. `lib/services/monitor.dart` has the alert rules to reuse there.
 5. **Translations.** Only key words are in Sinhala and Tamil (`lib/l10n/strings.dart`); the rest falls back to English. Have a native speaker check and complete both.
@@ -83,6 +83,8 @@ Settings → **Demo data** shows made-up readings, labelled "Demo data" on the h
 ```
 scripts/dmc_fetch.py        downloads and reads the DMC bulletin -> data/latest.json
 scripts/test_dmc_fetch.py   tests for the reader
+scripts/fixtures/           a real bulletin used by the tests
+data/last_bulletin.txt      raw text of the last bulletin (for debugging)
 .github/workflows/dmc-data.yml   runs the script every 30 minutes
 data/latest.json            created by the workflow
 lib/
