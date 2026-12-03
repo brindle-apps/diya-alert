@@ -83,6 +83,16 @@ class Notifier {
   }) async {
     final c = _channels[status];
     if (c == null) return;
+    // Android only paints a notification's background for foreground services, so the
+    // colour is carried by a coloured dot and coloured, bold title text instead.
+    final dot = switch (status) {
+      FloodStatus.alert => '🟡',
+      FloodStatus.minor => '🟠',
+      _ => '🔴',
+    };
+    final hex = '#${(status.strong.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
+    final plainTitle = '$dot $title';
+    final htmlTitle = '<b><font color="$hex">$dot $title</font></b>';
     final loud = status.rank >= FloodStatus.major.rank;
     final details = NotificationDetails(
       android: AndroidNotificationDetails(
@@ -95,8 +105,8 @@ class Notifier {
         fullScreenIntent: false,
         additionalFlags: loud ? _insistent : null,
         color: status.strong,
-        styleInformation: BigTextStyleInformation(body),
-        ticker: title,
+        styleInformation: BigTextStyleInformation(body, contentTitle: htmlTitle, htmlFormatContentTitle: true),
+        ticker: plainTitle,
       ),
       iOS: DarwinNotificationDetails(
         presentAlert: true,
@@ -104,7 +114,7 @@ class Notifier {
         interruptionLevel: loud ? InterruptionLevel.timeSensitive : InterruptionLevel.active,
       ),
     );
-    await plugin.show(_id(station), title, body, details, payload: '${status.name}|${station.deviceKey}');
+    await plugin.show(_id(station), plainTitle, body, details, payload: '${status.name}|${station.deviceKey}');
   }
 
   static Future<void> info({required Station station, required String title, required String body}) async {
