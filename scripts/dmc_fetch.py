@@ -188,6 +188,11 @@ def main():
         tmp.write_bytes(http_get(url))
         text = pdf_to_text(tmp)
 
+    # Keep the raw text next to the JSON so layout problems can be diagnosed without the PDF.
+    raw = Path(a.out).with_name("last_bulletin.txt")
+    raw.parent.mkdir(parents=True, exist_ok=True)
+    raw.write_text(text)
+
     data = parse(text)
     if len(data["stations"]) < 10:
         sys.exit(f"Parsed only {len(data['stations'])} stations; refusing to publish. The bulletin layout may have changed.")
