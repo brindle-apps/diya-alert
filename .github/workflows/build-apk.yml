@@ -44,8 +44,24 @@ jobs:
         run: |
           echo "name=0.1.${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
 
+      - name: Load the Play upload key (if set)
+        env:
+          KS_B64: ${{ secrets.UPLOAD_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+            echo "UPLOAD_KEYSTORE_PATH=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+            echo "UPLOAD_STORE_PASSWORD=${{ secrets.UPLOAD_STORE_PASSWORD }}" >> "$GITHUB_ENV"
+            echo "UPLOAD_KEY_PASSWORD=${{ secrets.UPLOAD_KEY_PASSWORD }}" >> "$GITHUB_ENV"
+            echo "UPLOAD_KEY_ALIAS=upload" >> "$GITHUB_ENV"
+          fi
+
       - name: Build APK
         run: flutter build apk --release --build-name=${{ steps.ver.outputs.name }} --build-number=${{ github.run_number }}
+
+      - name: Build Play Store bundle
+        if: env.UPLOAD_KEYSTORE_PATH != ''
+        run: flutter build appbundle --release --build-name=${{ steps.ver.outputs.name }} --build-number=${{ github.run_number }}
 
       - name: Publish APK as a download
         env:
@@ -53,7 +69,12 @@ jobs:
         run: |
           V=${{ steps.ver.outputs.name }}
           cp build/app/outputs/flutter-apk/app-release.apk "diya-alert-v${V}.apk"
-          gh release create "v${V}" "diya-alert-v${V}.apk" \
+          FILES="diya-alert-v${V}.apk"
+          if [ -f build/app/outputs/bundle/release/app-release.aab ]; then
+            cp build/app/outputs/bundle/release/app-release.aab "diya-alert-v${V}.aab"
+            FILES="$FILES diya-alert-v${V}.aab"
+          fi
+          gh release create "v${V}" $FILES \
             --title "Diya Alert v${V}" \
-            --notes "Test build v${V}, built $(date -u +%Y-%m-%d\ %H:%M) UTC from commit ${GITHUB_SHA::7}. Not signed for the Play Store." \
+            --notes "Build v${V}, built $(date -u +%Y-%m-%d\ %H:%M) UTC from commit ${GITHUB_SHA::7}. Not an official DMC app." \
             --latest

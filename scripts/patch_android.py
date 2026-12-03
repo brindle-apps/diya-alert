@@ -35,3 +35,30 @@ for d in Path("android_icons").glob("mipmap-*"):
 for stale in Path("android/app/src/main/res").glob("mipmap-anydpi*"):
     shutil.rmtree(stale)
 print("launcher icons replaced")
+
+# --- Play Store: target Android 16 (API 36) and sign release builds with the upload key when provided ---
+if kts.exists():
+    s = kts.read_text()
+    s = re.sub(r"targetSdk\s*=\s*flutter\.targetSdkVersion", "targetSdk = 36", s)
+    if "UPLOAD_KEYSTORE_PATH" not in s:
+        block = '''signingConfigs {
+        create("release") {
+            val ks = System.getenv("UPLOAD_KEYSTORE_PATH")
+            if (ks != null) {
+                storeFile = file(ks)
+                storePassword = System.getenv("UPLOAD_STORE_PASSWORD")
+                keyAlias = System.getenv("UPLOAD_KEY_ALIAS")
+                keyPassword = System.getenv("UPLOAD_KEY_PASSWORD")
+            }
+        }
+    }
+    buildTypes {'''
+        s, n = re.subn(r"buildTypes\s*\{", block, s, count=1)
+        if n == 0:
+            sys.exit("buildTypes block not found")
+        s, n = re.subn(r'signingConfig\s*=\s*signingConfigs\.getByName\("debug"\)',
+                       'signingConfig = if (System.getenv("UPLOAD_KEYSTORE_PATH") != null) signingConfigs.getByName("release") else signingConfigs.getByName("debug")', s, count=1)
+        if n == 0:
+            sys.exit("release signingConfig line not found")
+    kts.write_text(s)
+    print("target SDK 36 and release signing configured")

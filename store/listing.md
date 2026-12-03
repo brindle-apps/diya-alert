@@ -1,0 +1,25 @@
+# Google Play listing – Diya Alert
+
+**App name (max 30):** Diya Alert – River Flood Alerts
+**Short description (max 80):** Get warned when rivers near you reach Alert, Minor or Major flood level.
+**Category:** Weather (or Tools). **Free, no ads, no in-app purchases.**
+**Package name:** lk.diyaalert.diya_alert
+
+**Full description:**
+Diya Alert watches Sri Lanka's river water levels so you don't have to.
+
+Pick the river and gauge near your home once. The app then checks the latest readings and warns you as the level climbs:
+• Alert level – a normal notification
+• Minor flood – a louder warning
+• Major flood – a loud, repeating alarm until you open it
+• Optional early warning when a river is rising fast
+
+See each gauge's current level, whether it is rising or falling, and how far it is from the next flood level. Works in English, with Sinhala and Tamil being added.
+
+Important: Diya Alert is not an official app of the Disaster Management Centre (DMC). Readings come from DMC's public water level bulletins, which are published only a few times a day, so the numbers can be hours old. Always follow official instructions from the DMC and local authorities in an emergency.
+
+No account, no ads, no tracking.
+
+**Privacy policy URL:** https://dilshana-dasthakeer.github.io/diya-alert/  (after enabling GitHub Pages: Settings > Pages > main /docs)
+**Data safety answers:** collects no data; shares no data; no data encryption in transit issue (HTTPS); users cannot request deletion because nothing is collected.
+**Permissions to explain:** Notifications (flood warnings), Vibrate, Internet, Run at boot (keep checking after restart), Wake lock (background check).

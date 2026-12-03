@@ -86,7 +86,7 @@ class Notifier {
         importance: c.$4,
         priority: loud ? Priority.max : Priority.high,
         category: loud ? AndroidNotificationCategory.alarm : AndroidNotificationCategory.status,
-        fullScreenIntent: status.rank >= FloodStatus.major.rank,
+        fullScreenIntent: false,
         additionalFlags: loud ? _insistent : null,
         color: status.strong,
         styleInformation: BigTextStyleInformation(body),
