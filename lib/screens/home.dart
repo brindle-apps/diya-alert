@@ -9,6 +9,7 @@ import '../widgets/common.dart';
 import 'critical.dart';
 import 'detail.dart';
 import 'settings.dart';
+import 'setup.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -56,6 +57,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
+  Future<void> _changeRivers() async {
+    final changed = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => const SetupScreen()));
+    if (changed == true) {
+      setState(() => _states = null);
+      _refresh();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = app.s;
@@ -73,6 +82,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               padding: EdgeInsets.only(right: 4),
               child: Chip(label: Text('Demo data'), visualDensity: VisualDensity.compact),
             ),
+          IconButton(
+            tooltip: s.t('addRiver'),
+            icon: const Icon(Icons.add_location_alt_outlined),
+            onPressed: _changeRivers,
+          ),
           IconButton(
             tooltip: s.t('settings'),
             icon: const Icon(Icons.settings_outlined),
@@ -95,6 +109,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 : _banner(Icons.warning_amber_rounded, s.t('notSafe'), worst.chip, worst.ink),
             const SizedBox(height: 14),
             for (final st in states) _card(st),
+            const SizedBox(height: 4),
+            OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(52),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              ),
+              onPressed: _changeRivers,
+              icon: const Icon(Icons.add_location_alt_outlined),
+              label: Text(s.t('addRiver')),
+            ),
           ],
         ]),
       ),

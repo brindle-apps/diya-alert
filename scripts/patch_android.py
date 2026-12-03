@@ -26,3 +26,12 @@ elif groovy.exists():
 else:
     sys.exit("No android/app/build.gradle(.kts) found: did `flutter create` run?")
 print("desugaring enabled")
+
+import shutil
+for d in Path("android_icons").glob("mipmap-*"):
+    dest = Path("android/app/src/main/res") / d.name
+    dest.mkdir(parents=True, exist_ok=True)
+    shutil.copy(d / "ic_launcher.png", dest / "ic_launcher.png")
+for stale in Path("android/app/src/main/res").glob("mipmap-anydpi*"):
+    shutil.rmtree(stale)
+print("launcher icons replaced")

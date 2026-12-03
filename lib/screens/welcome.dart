@@ -36,11 +36,9 @@ class WelcomeScreen extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(28, 40, 28, 24),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Container(
-              width: 64,
-              height: 64,
-              decoration: BoxDecoration(color: Palette.blue, borderRadius: BorderRadius.circular(18)),
-              child: const Icon(Icons.water_drop_outlined, color: Colors.white, size: 36),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(18),
+              child: Image.asset('assets/logo.png', width: 72, height: 72),
             ),
             const SizedBox(height: 20),
             Text(s.t('appName'),

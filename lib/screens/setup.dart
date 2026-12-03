@@ -17,6 +17,7 @@ class _SetupScreenState extends State<SetupScreen> {
   List<Station>? _all;
   String? _error;
   String? _region;
+  String _query = '';
   final Set<String> _picked = {...app.store.watched};
   bool _saving = false;
 
@@ -86,27 +87,55 @@ class _SetupScreenState extends State<SetupScreen> {
             else if (all == null)
               const Expanded(child: Center(child: CircularProgressIndicator()))
             else ...[
-              DropdownButtonFormField<String>(
-                value: _region,
+              TextField(
                 decoration: InputDecoration(
-                  labelText: 'River',
+                  hintText: 'Search a river or place',
+                  prefixIcon: const Icon(Icons.search),
                   filled: true,
                   fillColor: Colors.white,
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                 ),
-                items: [
-                  for (final r in _regions(all)) DropdownMenuItem(value: r, child: Text(prettyName(r))),
-                ],
-                onChanged: (v) => setState(() => _region = v),
+                onChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
               ),
-              const SizedBox(height: 20),
-              Text(s.t('riversHere'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 10),
+              if (_query.isEmpty)
+                DropdownButtonFormField<String>(
+                  value: _region,
+                  decoration: InputDecoration(
+                    labelText: 'River',
+                    filled: true,
+                    fillColor: Colors.white,
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                  items: [
+                    for (final r in _regions(all)) DropdownMenuItem(value: r, child: Text(prettyName(r))),
+                  ],
+                  onChanged: (v) => setState(() => _region = v),
+                ),
+              if (_picked.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Text('Watching now', style: const TextStyle(fontSize: 13, color: Palette.muted)),
+                const SizedBox(height: 6),
+                Wrap(spacing: 8, runSpacing: 4, children: [
+                  for (final st in all.where((x) => _picked.contains(x.deviceKey)))
+                    InputChip(
+                      label: Text('${st.river} · ${st.place}'),
+                      onDeleted: () => setState(() => _picked.remove(st.deviceKey)),
+                    ),
+                ]),
+              ],
+              const SizedBox(height: 14),
+              Text(_query.isEmpty ? s.t('riversHere') : 'Matches',
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
               const SizedBox(height: 2),
               Text(s.t('tickToWatch'), style: const TextStyle(fontSize: 13, color: Palette.muted)),
               const SizedBox(height: 10),
               Expanded(
                 child: ListView(children: [
-                  for (final st in all.where((x) => x.region == _region)) _tile(st),
+                  for (final st in all.where((x) => _query.isEmpty
+                      ? x.region == _region
+                      : '${x.river} ${x.place}'.toLowerCase().contains(_query)))
+                    _tile(st),
                 ]),
               ),
               const SizedBox(height: 12),

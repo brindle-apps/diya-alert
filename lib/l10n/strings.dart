@@ -37,7 +37,7 @@ class S {
       'doCritical': 'Leave now for higher ground.',
       'whatLevelsMean': 'What each level means here',
       'settings': 'Settings',
-      'addRiver': 'Add or remove rivers',
+      'addRiver': 'Change my rivers / area',
       'demo': 'Demo data',
       'callHelp': 'Call 117',
       'shelter': 'Find a safe place',
