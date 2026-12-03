@@ -146,6 +146,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
               setState(() {});
             },
           ),
+          if (store.demoMode)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(s.t('demoStage'), style: const TextStyle(color: Palette.muted, fontSize: 13)),
+                const SizedBox(height: 8),
+                Wrap(spacing: 8, runSpacing: 8, children: [
+                  for (final st in const [FloodStatus.normal, FloodStatus.alert, FloodStatus.minor, FloodStatus.major])
+                    ChoiceChip(
+                      label: Text(s.status(st)),
+                      selected: store.demoStage == st.name,
+                      onSelected: (_) async {
+                        await store.setDemoStage(st.name);
+                        setState(() {});
+                      },
+                    ),
+                ]),
+              ]),
+            ),
         ]),
         Padding(
           padding: const EdgeInsets.only(top: 4, bottom: 4),

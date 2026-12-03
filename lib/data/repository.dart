@@ -52,7 +52,10 @@ class Repository {
   }
 
   Future<StationState> state(Station s) async {
-    if (store.demoMode) return StationState(s, DemoData.readingsFor(s));
+    if (store.demoMode) {
+      final stage = FloodStatus.values.firstWhere((e) => e.name == store.demoStage, orElse: () => FloodStatus.normal);
+      return StationState(s, DemoData.readingsFor(s, forceStatus: stage == FloodStatus.normal ? null : stage));
+    }
     try {
       final snap = await snapshot();
       final pts = snap.readings[s.deviceKey] ?? const <Reading>[];

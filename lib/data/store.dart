@@ -36,6 +36,9 @@ class Store {
   Future<void> setEarlyWarning(bool v) => p.setBool(_kEarly, v);
   bool get demoMode => p.getBool(_kDemo) ?? false;
   Future<void> setDemoMode(bool v) => p.setBool(_kDemo, v);
+  /// Which flood level demo mode pretends the rivers are at: normal, alert, minor or major.
+  String get demoStage => p.getString('demo_stage') ?? 'normal';
+  Future<void> setDemoStage(String v) => p.setString('demo_stage', v);
 
   List<String> get familyNumbers => p.getStringList(_kFamily) ?? const [];
   Future<void> setFamilyNumbers(List<String> v) => p.setStringList(_kFamily, v);
