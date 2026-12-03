@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'package:url_launcher/url_launcher.dart';
+
 import '../app_state.dart';
 import '../models/station.dart';
 import '../widgets/common.dart';
@@ -29,6 +31,23 @@ class _DetailScreenState extends State<DetailScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        actions: [
+          if (level != null)
+            IconButton(
+              tooltip: s.t('share'),
+              icon: const Icon(Icons.share_outlined),
+              onPressed: () {
+                final text = s.f('shareText', {
+                  'river': station.river,
+                  'place': station.place,
+                  'status': s.status(_st.status),
+                  'lv': fmtM(level),
+                });
+                launchUrl(Uri.parse('https://wa.me/?text=${Uri.encodeComponent(text)}'),
+                    mode: LaunchMode.externalApplication);
+              },
+            ),
+        ],
         title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(station.river, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 20)),
           Text(s.f('gauge', {'p': station.place}), style: const TextStyle(fontSize: 13, color: Palette.muted)),

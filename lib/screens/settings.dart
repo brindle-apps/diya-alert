@@ -102,6 +102,40 @@ class _SettingsScreenState extends State<SettingsScreen> {
               setState(() {});
             },
           ),
+          SwitchListTile(
+            title: Text(s.t('quietTitle'), style: const TextStyle(fontWeight: FontWeight.w600)),
+            subtitle: Text(s.t('quietSub')),
+            value: store.quietOn,
+            onChanged: (v) async {
+              await store.setQuietOn(v);
+              setState(() {});
+            },
+          ),
+          if (store.quietOn)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              child: Row(children: [
+                Text('${s.t('quietFrom')} '),
+                DropdownButton<int>(
+                  value: store.quietFrom,
+                  items: [for (var h = 0; h < 24; h++) DropdownMenuItem(value: h, child: Text('${h.toString().padLeft(2, '0')}:00'))],
+                  onChanged: (v) async {
+                    await store.setQuiet(v!, store.quietTo);
+                    setState(() {});
+                  },
+                ),
+                const SizedBox(width: 16),
+                Text('${s.t('quietTo')} '),
+                DropdownButton<int>(
+                  value: store.quietTo,
+                  items: [for (var h = 0; h < 24; h++) DropdownMenuItem(value: h, child: Text('${h.toString().padLeft(2, '0')}:00'))],
+                  onChanged: (v) async {
+                    await store.setQuiet(store.quietFrom, v!);
+                    setState(() {});
+                  },
+                ),
+              ]),
+            ),
           ListTile(
             title: Text(s.t('addRiver'), style: const TextStyle(fontWeight: FontWeight.w600)),
             trailing: const Icon(Icons.chevron_right),

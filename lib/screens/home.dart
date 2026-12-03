@@ -8,6 +8,7 @@ import '../services/monitor.dart';
 import '../widgets/common.dart';
 import 'critical.dart';
 import 'detail.dart';
+import 'safety.dart';
 import 'settings.dart';
 import 'setup.dart';
 
@@ -88,6 +89,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             onPressed: _changeRivers,
           ),
           IconButton(
+            tooltip: s.t('safety'),
+            icon: const Icon(Icons.health_and_safety_outlined),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SafetyScreen())),
+          ),
+          IconButton(
             tooltip: s.t('settings'),
             icon: const Icon(Icons.settings_outlined),
             onPressed: () async {
@@ -104,6 +110,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           if (states == null && _error == null)
             const Padding(padding: EdgeInsets.all(48), child: Center(child: CircularProgressIndicator())),
           if (states != null) ...[
+            if (_staleHours(states) case final h? when h >= 6) ...[
+              _banner(Icons.schedule, s.f('staleWarn', {'h': '$h'}), const Color(0xFFFFF1C7), const Color(0xFF6B4A00)),
+              const SizedBox(height: 10),
+            ],
             worst == FloodStatus.normal
                 ? _banner(Icons.check, s.t('allSafe'), FloodStatus.normal.chip, FloodStatus.normal.ink)
                 : _banner(Icons.warning_amber_rounded, s.t('notSafe'), worst.chip, worst.ink),
@@ -123,6 +133,17 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         ]),
       ),
     );
+  }
+
+  /// Hours since the newest reading, or null in demo mode / when there are none.
+  int? _staleHours(List<StationState> states) {
+    if (app.store.demoMode) return null;
+    DateTime? newest;
+    for (final st in states) {
+      final l = st.latest?.time;
+      if (l != null && (newest == null || l.isAfter(newest))) newest = l;
+    }
+    return newest == null ? null : DateTime.now().difference(newest).inHours;
   }
 
   Widget _banner(IconData icon, String text, Color bg, Color fg) => Container(

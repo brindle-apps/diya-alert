@@ -40,6 +40,22 @@ class Store {
   String get demoStage => p.getString('demo_stage') ?? 'normal';
   Future<void> setDemoStage(String v) => p.setString('demo_stage', v);
 
+  bool get quietOn => p.getBool('quiet_on') ?? false;
+  Future<void> setQuietOn(bool v) => p.setBool('quiet_on', v);
+  int get quietFrom => p.getInt('quiet_from') ?? 22;
+  int get quietTo => p.getInt('quiet_to') ?? 6;
+  Future<void> setQuiet(int from, int to) async {
+    await p.setInt('quiet_from', from);
+    await p.setInt('quiet_to', to);
+  }
+
+  /// True when Alert/Minor sounds should wait (quiet hours are on and it is night).
+  bool inQuietHours([DateTime? now]) {
+    if (!quietOn) return false;
+    final h = (now ?? DateTime.now()).hour;
+    return quietFrom > quietTo ? (h >= quietFrom || h < quietTo) : (h >= quietFrom && h < quietTo);
+  }
+
   List<String> get familyNumbers => p.getStringList(_kFamily) ?? const [];
   Future<void> setFamilyNumbers(List<String> v) => p.setStringList(_kFamily, v);
 

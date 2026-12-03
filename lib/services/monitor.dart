@@ -40,6 +40,8 @@ class Monitor {
               ? ' ${s.t('rising')} ${rate.toStringAsFixed(1)} m/hr.'
               : '';
 
+      final quiet = store.inQuietHours() && now.rank < FloodStatus.major.rank;
+      if (quiet && (now.rank != last.rank)) continue;
       if (now.rank > last.rank || (now == last && now.rank >= FloodStatus.major.rank)) {
         final allowed = switch (now) {
           FloodStatus.alert => store.notifyAlert,
@@ -65,7 +67,7 @@ class Monitor {
               ? s.f('backNormal', {'lv': lv})
               : '${s.f('goingDown', {'lv': lv})}${s.action(now)}',
         );
-      } else if (now == FloodStatus.normal && store.earlyWarning) {
+      } else if (now == FloodStatus.normal && store.earlyWarning && !quiet) {
         final alert = station.levelFor(FloodStatus.alert)?.value;
         final key = 'early_${station.deviceKey}';
         final rising = rate != null && rate >= fastRise;
