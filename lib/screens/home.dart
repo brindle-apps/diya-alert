@@ -72,39 +72,44 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Future<void> _send(String text) async {
     final s = app.s;
     final nums = app.store.familyNumbers;
+    final all = _states ?? const <StationState>[];
+    Widget icon(String label, IconData ic, Color bg, VoidCallback onTap) => Semantics(
+          button: true,
+          label: label,
+          child: InkResponse(
+            onTap: onTap,
+            radius: 48,
+            child: Container(
+              width: 72,
+              height: 72,
+              decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
+              child: Icon(ic, color: Colors.white, size: 36),
+            ),
+          ),
+        );
     await showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
       builder: (ctx) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-            child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text(s.t('chooseHow'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16))),
-          ),
-          ListTile(
-            leading: const Icon(Icons.chat_outlined),
-            title: Text(s.t('viaWhatsApp')),
-            onTap: () {
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+          child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+            icon('WhatsApp', Icons.chat, const Color(0xFF25D366), () {
               Navigator.pop(ctx);
-              final all = _states ?? const <StationState>[];
-              all.isEmpty
-                  ? launchUrl(Uri.parse('https://wa.me/?text=${Uri.encodeComponent(text)}'),
-                      mode: LaunchMode.externalApplication)
-                  : ShareCard.share(all, s, text);
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.sms_outlined),
-            title: Text(s.t('viaSms')),
-            subtitle: nums.isEmpty ? Text(s.t('familyHelp')) : Text(nums.join(', ')),
-            onTap: () {
+              launchUrl(Uri.parse('https://wa.me/?text=${Uri.encodeComponent(text)}'),
+                  mode: LaunchMode.externalApplication);
+            }),
+            icon('SMS', Icons.sms, const Color(0xFF1D5FD1), () {
               Navigator.pop(ctx);
-              launchUrl(Uri.parse('sms:${nums.join(',')}?body=${Uri.encodeComponent(text)}'));
-            },
-          ),
-        ]),
+              final plain = text.replaceAll('*', '');
+              launchUrl(Uri.parse('sms:${nums.join(',')}?body=${Uri.encodeComponent(plain)}'));
+            }),
+            icon(s.t('shareStatus'), Icons.image_outlined, const Color(0xFF5B6672), () {
+              Navigator.pop(ctx);
+              if (all.isNotEmpty) ShareCard.share(all, s, text.replaceAll('*', ''));
+            }),
+          ]),
+        ),
       ),
     );
   }
