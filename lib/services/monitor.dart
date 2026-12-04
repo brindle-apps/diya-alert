@@ -42,7 +42,8 @@ class Monitor {
 
       final quiet = store.inQuietHours() && now.rank < FloodStatus.major.rank;
       if (quiet && (now.rank != last.rank)) continue;
-      if (now.rank > last.rank || (now == last && now.rank >= FloodStatus.major.rank)) {
+      final seen = store.p.getString('ack_${station.deviceKey}') == now.name;
+      if (now.rank > last.rank || (now == last && now.rank >= FloodStatus.major.rank && !seen)) {
         final allowed = switch (now) {
           FloodStatus.alert => store.notifyAlert,
           FloodStatus.minor => store.notifyMinor,
@@ -57,6 +58,7 @@ class Monitor {
           );
         }
         await store.setLastNotified(station.deviceKey, now);
+        await store.p.remove('ack_${station.deviceKey}'); // new stage: needs a new acknowledgement
         await store.p.remove('early_${station.deviceKey}');
       } else if (now.rank < last.rank) {
         await store.setLastNotified(station.deviceKey, now);

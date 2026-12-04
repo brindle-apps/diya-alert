@@ -28,7 +28,9 @@ void openFromNotification(String? payload) {
   if (payload == null) return;
   final parts = payload.split('|');
   if (parts.length != 2) return;
-  Notifier.acknowledge(parts[1]); // opening the alert stops the repeating alarm
+  Notifier.acknowledge(parts[1]); // opening or confirming the alert stops the repeating alarm
+  app.store.p.setString('ack_${parts[1]}', parts[0]); // remember which stage was seen
+  app.store.p.setString('ack_time_${parts[1]}', DateTime.now().toIso8601String());
   if (parts[0] == 'major' || parts[0] == 'critical') {
     navigatorKey.currentState?.push(MaterialPageRoute(builder: (_) => CriticalScreen(deviceKey: parts[1])));
   }
