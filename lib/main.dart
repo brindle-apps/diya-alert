@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import 'app_state.dart';
 import 'data/store.dart';
+import 'models/station.dart';
+import 'screens/alert_page.dart';
 import 'screens/critical.dart';
 import 'screens/safety.dart';
 import 'screens/home.dart';
@@ -43,6 +45,9 @@ void openFromNotification(String? payload, [String? actionId]) {
   app.store.p.setString('ack_time_${parts[1]}', DateTime.now().toIso8601String());
   if (parts[0] == 'major' || parts[0] == 'critical') {
     navigatorKey.currentState?.push(MaterialPageRoute(builder: (_) => CriticalScreen(deviceKey: parts[1])));
+  } else if (parts[0] == 'alert' || parts[0] == 'minor') {
+    navigatorKey.currentState?.push(MaterialPageRoute(
+        builder: (_) => AlertPage(status: FloodStatusX.fromName(parts[0]), deviceKey: parts[1])));
   }
 }
 

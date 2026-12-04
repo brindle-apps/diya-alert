@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/station.dart';
 
@@ -32,6 +33,7 @@ class Notifier {
     await plugin.initialize(
       settings,
       onDidReceiveNotificationResponse: (r) => onTap?.call(r.payload, r.actionId),
+      onDidReceiveBackgroundNotificationResponse: notificationBackgroundTap,
     );
     final android = plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
     if (android != null) {
@@ -97,6 +99,7 @@ class Notifier {
     required FloodStatus status,
     required String title,
     required String body,
+    String okLabel = 'OK',
   }) async {
     final c = _channels[status];
     if (c == null) return;
@@ -126,20 +129,11 @@ class Notifier {
         autoCancel: !loud,
         // Minor and above can't be swiped away, so a button is how someone says "I saw this".
         actions: loud
-            ? const [AndroidNotificationAction('seen', "I've seen this", showsUserInterface: true, cancelNotification: true)]
+            ? [AndroidNotificationAction('seen', okLabel, showsUserInterface: false, cancelNotification: true)]
             : null,
         additionalFlags: loud ? _insistent : null,
         color: status.strong,
-        // Coloured picture (red / orange / yellow) so the stage is clear at a glance.
-        largeIcon: DrawableResourceAndroidBitmap('notif_icon_$stageKey'),
-        styleInformation: BigPictureStyleInformation(
-          DrawableResourceAndroidBitmap('notif_banner_$stageKey'),
-          largeIcon: DrawableResourceAndroidBitmap('notif_icon_$stageKey'),
-          contentTitle: htmlTitle,
-          htmlFormatContentTitle: true,
-          summaryText: body,
-          hideExpandedLargeIcon: true,
-        ),
+        styleInformation: BigTextStyleInformation(body, contentTitle: htmlTitle, htmlFormatContentTitle: true),
         ticker: plainTitle,
       ),
       iOS: DarwinNotificationDetails(
@@ -191,4 +185,16 @@ class Notifier {
     );
     await plugin.show(_id(station), title, body, details, payload: 'info|${station.deviceKey}');
   }
+}
+
+/// Runs without opening the app when someone presses OK on an alarm notification:
+/// stops the repeating alarm and records that this stage was seen.
+@pragma('vm:entry-point')
+void notificationBackgroundTap(NotificationResponse r) async {
+  final parts = (r.payload ?? '').split('|');
+  if (parts.length != 2 || r.actionId != 'seen') return;
+  await Notifier.acknowledge(parts[1]);
+  final p = await SharedPreferences.getInstance();
+  await p.setString('ack_${parts[1]}', parts[0]);
+  await p.setString('ack_time_${parts[1]}', DateTime.now().toIso8601String());
 }

@@ -60,7 +60,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       FloodStatus.major => ('MAJOR FLOOD · $river', 'TEST: this is how a Major flood alarm looks. It rings until you open it.'),
       _ => ('Alert level · $river', 'TEST: this is how an Alert-level notification looks.'),
     };
-    await Notifier.flood(station: all.first, status: stage, title: text.$1, body: text.$2);
+    await Notifier.flood(station: all.first, status: stage, title: text.$1, body: text.$2, okLabel: app.s.t('ok'));
     _say(app.s.t('testSent'));
   }
 

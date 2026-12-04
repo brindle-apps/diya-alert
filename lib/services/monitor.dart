@@ -79,6 +79,7 @@ class Monitor {
             status: now,
             title: '${s.status(now)} · $where',
             body: '$lv.$trend ${s.action(now)}',
+            okLabel: s.t('ok'),
           );
         }
         await store.setLastNotified(station.deviceKey, now);
