@@ -127,10 +127,8 @@ class Notifier {
         // Cannot be swiped away or silenced by pulling the shade; opening the alert stops it.
         ongoing: loud,
         autoCancel: !loud,
-        // Minor and above can't be swiped away, so a button is how someone says "I saw this".
-        actions: loud
-            ? [AndroidNotificationAction('seen', okLabel, showsUserInterface: false, cancelNotification: true)]
-            : null,
+        // No buttons: Minor and above cannot be swiped away, so the only way to stop them is to
+        // tap the notification, which opens the alert page.
         additionalFlags: loud ? _insistent : null,
         color: status.strong,
         styleInformation: BigTextStyleInformation(body, contentTitle: htmlTitle, htmlFormatContentTitle: true),
