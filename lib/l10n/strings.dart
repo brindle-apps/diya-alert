@@ -8,6 +8,10 @@ class S {
 
   static const _t = <String, Map<String, String>>{
     'en': {
+      'areYouSafe': 'Are you safe?',
+      'followBody': 'The river is still at Major flood level. Tap I am safe so we stop asking, or tell us if you need help.',
+      'imSafeBtn': 'I am safe',
+      'needHelp': 'I need help',
       'adLine': 'Get free river flood alerts on your phone: search "Flood Alert Sri Lanka" or visit',
       'tellFamily': 'Tell family I am safe',
       'shareStatus': 'Share river status',
@@ -124,6 +128,10 @@ class S {
       'couldReach': ' Could reach Alert level in about {h} h.',
     },
     'si': {
+      'areYouSafe': 'ඔබ ආරක්ෂිතද?',
+      'followBody': 'ගඟ තවමත් මහා ගංවතුර මට්ටමේ පවතී. අපි අසන එක නවත්වන්න "මම ආරක්ෂිතයි" ඔබන්න, නැතිනම් උදව් අවශ්‍ය නම් කියන්න.',
+      'imSafeBtn': 'මම ආරක්ෂිතයි',
+      'needHelp': 'මට උදව් ඕන',
       'adLine': 'ඔබේ දුරකථනයට නොමිලේ ගංවතුර අනතුරු ඇඟවීම් ලබාගන්න: "Flood Alert Sri Lanka" සොයන්න හෝ බලන්න',
       'tellFamily': 'මම ආරක්ෂිතයි කියා පවුලට දන්වන්න',
       'shareStatus': 'ගඟේ තත්ත්වය බෙදාගන්න',
@@ -240,6 +248,10 @@ class S {
       'couldReach': ' පැය {h}කින් පමණ අනතුරු මට්ටමට ළඟා විය හැක.',
     },
     'ta': {
+      'areYouSafe': 'நீங்கள் பாதுகாப்பாக இருக்கிறீர்களா?',
+      'followBody': 'ஆறு இன்னும் பெரிய வெள்ள நிலையில் உள்ளது. கேட்பதை நிறுத்த "நான் பாதுகாப்பாக இருக்கிறேன்" அழுத்தவும், உதவி தேவைப்பட்டால் சொல்லவும்.',
+      'imSafeBtn': 'நான் பாதுகாப்பாக இருக்கிறேன்',
+      'needHelp': 'எனக்கு உதவி வேண்டும்',
       'adLine': 'உங்கள் தொலைபேசியில் இலவச வெள்ள எச்சரிக்கைகளைப் பெறுங்கள்: "Flood Alert Sri Lanka" தேடுங்கள் அல்லது பாருங்கள்',
       'tellFamily': 'நான் பாதுகாப்பாக இருக்கிறேன் என்று குடும்பத்துக்குச் சொல்',
       'shareStatus': 'ஆற்று நிலையைப் பகிர்',

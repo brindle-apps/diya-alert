@@ -20,7 +20,7 @@ class Notifier {
   };
   static const _info = ('river_info', 'River updates', 'Early warnings and all-clear messages', Importance.defaultImportance);
 
-  static Future<void> init({void Function(String? payload)? onTap}) async {
+  static Future<void> init({void Function(String? payload, String? actionId)? onTap}) async {
     const settings = InitializationSettings(
       android: AndroidInitializationSettings('@mipmap/ic_launcher'),
       iOS: DarwinInitializationSettings(
@@ -31,10 +31,17 @@ class Notifier {
     );
     await plugin.initialize(
       settings,
-      onDidReceiveNotificationResponse: (r) => onTap?.call(r.payload),
+      onDidReceiveNotificationResponse: (r) => onTap?.call(r.payload, r.actionId),
     );
     final android = plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
     if (android != null) {
+      await android.createNotificationChannel(const AndroidNotificationChannel(
+        'river_followup',
+        'Safety check',
+        description: 'Asks if you are safe during a major flood',
+        importance: Importance.max,
+        audioAttributesUsage: AudioAttributesUsage.alarm,
+      ));
       for (final e in _channels.entries) {
         final c = e.value;
         await android.createNotificationChannel(AndroidNotificationChannel(
@@ -82,6 +89,7 @@ class Notifier {
     final id = deviceKey.hashCode & 0x7fffffff;
     await plugin.cancel(id);
     await plugin.cancel((id + 1) & 0x7fffffff);
+    await plugin.cancel((id + 2) & 0x7fffffff);
   }
 
   static Future<void> flood({
@@ -100,6 +108,7 @@ class Notifier {
       _ => '🔴',
     };
     final hex = '#${(status.strong.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
+    final stageKey = status == FloodStatus.alert ? 'alert' : status == FloodStatus.minor ? 'minor' : 'major';
     final plainTitle = '$dot $title';
     final htmlTitle = '<b><font color="$hex">$dot $title</font></b>';
     final loud = status.rank >= FloodStatus.minor.rank; // Minor and above keep ringing
@@ -121,7 +130,16 @@ class Notifier {
             : null,
         additionalFlags: loud ? _insistent : null,
         color: status.strong,
-        styleInformation: BigTextStyleInformation(body, contentTitle: htmlTitle, htmlFormatContentTitle: true),
+        // Coloured picture (red / orange / yellow) so the stage is clear at a glance.
+        largeIcon: DrawableResourceAndroidBitmap('notif_icon_$stageKey'),
+        styleInformation: BigPictureStyleInformation(
+          DrawableResourceAndroidBitmap('notif_banner_$stageKey'),
+          largeIcon: DrawableResourceAndroidBitmap('notif_icon_$stageKey'),
+          contentTitle: htmlTitle,
+          htmlFormatContentTitle: true,
+          summaryText: body,
+          hideExpandedLargeIcon: true,
+        ),
         ticker: plainTitle,
       ),
       iOS: DarwinNotificationDetails(
@@ -139,6 +157,29 @@ class Notifier {
           androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
           payload: payload);
     }
+  }
+
+  /// "Are you safe?" check, sent while a river stays at Major or above.
+  static Future<void> followUp({required Station station, required String title, required String body, required String safe, required String help}) async {
+    final details = NotificationDetails(
+      android: AndroidNotificationDetails(
+        'river_followup',
+        'Safety check',
+        channelDescription: 'Asks if you are safe during a major flood',
+        importance: Importance.max,
+        priority: Priority.max,
+        category: AndroidNotificationCategory.alarm,
+        ongoing: true,
+        autoCancel: false,
+        styleInformation: BigTextStyleInformation(body),
+        actions: [
+          AndroidNotificationAction('safe', safe, showsUserInterface: true, cancelNotification: true),
+          AndroidNotificationAction('help', help, showsUserInterface: true, cancelNotification: true),
+        ],
+      ),
+      iOS: const DarwinNotificationDetails(interruptionLevel: InterruptionLevel.timeSensitive),
+    );
+    await plugin.show((_id(station) + 2) & 0x7fffffff, title, body, details, payload: 'followup|${station.deviceKey}');
   }
 
   static Future<void> info({required Station station, required String title, required String body}) async {

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'app_state.dart';
 import 'data/store.dart';
 import 'screens/critical.dart';
+import 'screens/safety.dart';
 import 'screens/home.dart';
 import 'screens/setup.dart';
 import 'screens/welcome.dart';
@@ -24,10 +25,19 @@ Future<void> main() async {
 }
 
 /// Payload is "<status>|<deviceKey>". Major and Critical open the full-screen action page.
-void openFromNotification(String? payload) {
+void openFromNotification(String? payload, [String? actionId]) {
   if (payload == null) return;
   final parts = payload.split('|');
   if (parts.length != 2) return;
+  if (parts[0] == 'followup') {
+    Notifier.acknowledge(parts[1]);
+    if (actionId == 'safe') {
+      app.store.p.setString('safe_${parts[1]}', DateTime.now().toIso8601String());
+    } else {
+      navigatorKey.currentState?.push(MaterialPageRoute(builder: (_) => const SafetyScreen()));
+    }
+    return;
+  }
   Notifier.acknowledge(parts[1]); // opening or confirming the alert stops the repeating alarm
   app.store.p.setString('ack_${parts[1]}', parts[0]); // remember which stage was seen
   app.store.p.setString('ack_time_${parts[1]}', DateTime.now().toIso8601String());

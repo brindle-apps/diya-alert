@@ -34,7 +34,11 @@ for d in Path("android_icons").glob("mipmap-*"):
     shutil.copy(d / "ic_launcher.png", dest / "ic_launcher.png")
 for stale in Path("android/app/src/main/res").glob("mipmap-anydpi*"):
     shutil.rmtree(stale)
-print("launcher icons replaced")
+for f in Path("android_icons/drawable-nodpi").glob("*.png"):
+    dest = Path("android/app/src/main/res/drawable-nodpi")
+    dest.mkdir(parents=True, exist_ok=True)
+    shutil.copy(f, dest / f.name)
+print("launcher icons and notification pictures replaced")
 
 # --- Play Store: target Android 16 (API 36) and sign release builds with the upload key when provided ---
 if kts.exists():

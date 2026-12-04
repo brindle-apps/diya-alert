@@ -40,6 +40,30 @@ class Monitor {
               ? ' ${s.t('rising')} ${rate.toStringAsFixed(1)} m/hr.'
               : '';
 
+      // Safety check: while a river stays at Major or above, ask "are you safe?" every 30 minutes
+      // until the person answers "I'm safe".
+      final fKey = 'followup_time_${station.deviceKey}';
+      if (now.rank >= FloodStatus.major.rank) {
+        final safe = store.p.getString('safe_${station.deviceKey}') != null;
+        final lastF = DateTime.tryParse(store.p.getString(fKey) ?? '') ??
+            DateTime.tryParse(store.p.getString('major_since_${station.deviceKey}') ?? '');
+        if (lastF == null) {
+          await store.p.setString('major_since_${station.deviceKey}', DateTime.now().toIso8601String());
+        } else if (!safe && DateTime.now().difference(lastF).inMinutes >= 30) {
+          await Notifier.followUp(
+            station: station,
+            title: '${s.t('areYouSafe')} · $where',
+            body: s.t('followBody'),
+            safe: s.t('imSafeBtn'),
+            help: s.t('needHelp'),
+          );
+          await store.p.setString(fKey, DateTime.now().toIso8601String());
+        }
+      } else {
+        for (final k in ['safe_', 'followup_time_', 'major_since_']) {
+          await store.p.remove('$k${station.deviceKey}');
+        }
+      }
       final quiet = store.inQuietHours() && now.rank < FloodStatus.major.rank;
       if (quiet && (now.rank != last.rank)) continue;
       final seen = store.p.getString('ack_${station.deviceKey}') == now.name;
