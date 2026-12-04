@@ -14,7 +14,7 @@ class Notifier {
 
   static const _channels = {
     FloodStatus.alert: ('river_alert', 'Alert level', 'River reached Alert level: be ready', Importance.high),
-    FloodStatus.minor: ('river_minor', 'Minor flood warning', 'Prepare to leave', Importance.high),
+    FloodStatus.minor: ('river_minor_v2', 'Minor flood warning', 'Prepare to leave: repeating alarm until you open it', Importance.max),
     FloodStatus.major: ('river_major', 'Major flood alarm', 'Move to higher ground: loud, repeating alarm', Importance.max),
     FloodStatus.critical: ('river_critical', 'Critical flood alarm', 'Loud alarm and full-screen action page', Importance.max),
   };
@@ -44,7 +44,7 @@ class Notifier {
           importance: c.$4,
           playSound: true,
           enableVibration: true,
-          audioAttributesUsage: e.key.rank >= FloodStatus.major.rank
+          audioAttributesUsage: e.key.rank >= FloodStatus.minor.rank
               ? AudioAttributesUsage.alarm
               : AudioAttributesUsage.notification,
         ));
@@ -74,6 +74,15 @@ class Notifier {
   }
 
   static int _id(Station s) => s.deviceKey.hashCode & 0x7fffffff;
+  static int _repeatId(Station s) => (_id(s) + 1) & 0x7fffffff;
+
+  /// Stops the repeating alarm and removes the notification for this river.
+  /// Called when someone opens the alert, or when the river drops back.
+  static Future<void> acknowledge(String deviceKey) async {
+    final id = deviceKey.hashCode & 0x7fffffff;
+    await plugin.cancel(id);
+    await plugin.cancel((id + 1) & 0x7fffffff);
+  }
 
   static Future<void> flood({
     required Station station,
@@ -93,7 +102,7 @@ class Notifier {
     final hex = '#${(status.strong.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
     final plainTitle = '$dot $title';
     final htmlTitle = '<b><font color="$hex">$dot $title</font></b>';
-    final loud = status.rank >= FloodStatus.major.rank;
+    final loud = status.rank >= FloodStatus.minor.rank; // Minor and above keep ringing
     final details = NotificationDetails(
       android: AndroidNotificationDetails(
         c.$1,
@@ -103,6 +112,9 @@ class Notifier {
         priority: loud ? Priority.max : Priority.high,
         category: loud ? AndroidNotificationCategory.alarm : AndroidNotificationCategory.status,
         fullScreenIntent: false,
+        // Cannot be swiped away or silenced by pulling the shade; opening the alert stops it.
+        ongoing: loud,
+        autoCancel: !loud,
         additionalFlags: loud ? _insistent : null,
         color: status.strong,
         styleInformation: BigTextStyleInformation(body, contentTitle: htmlTitle, htmlFormatContentTitle: true),
@@ -114,10 +126,18 @@ class Notifier {
         interruptionLevel: loud ? InterruptionLevel.timeSensitive : InterruptionLevel.active,
       ),
     );
-    await plugin.show(_id(station), plainTitle, body, details, payload: '${status.name}|${station.deviceKey}');
+    final payload = '${status.name}|${station.deviceKey}';
+    await plugin.show(_id(station), plainTitle, body, details, payload: payload);
+    if (loud) {
+      // Pulling down the shade silences a single ring, so ring again every minute
+      // until someone opens the alert (or the river drops).
+      await plugin.periodicallyShow(_repeatId(station), plainTitle, body, RepeatInterval.everyMinute, details,
+          payload: payload);
+    }
   }
 
   static Future<void> info({required Station station, required String title, required String body}) async {
+    await acknowledge(station.deviceKey);
     final details = NotificationDetails(
       android: AndroidNotificationDetails(_info.$1, _info.$2,
           channelDescription: _info.$3, importance: _info.$4, styleInformation: BigTextStyleInformation(body)),
