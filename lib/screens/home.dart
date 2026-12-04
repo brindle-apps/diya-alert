@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../app_state.dart';
 import '../config.dart';
+import '../services/share_card.dart';
 import '../models/station.dart';
 import '../services/monitor.dart';
 import '../widgets/common.dart';
@@ -87,8 +88,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             title: Text(s.t('viaWhatsApp')),
             onTap: () {
               Navigator.pop(ctx);
-              launchUrl(Uri.parse('https://wa.me/?text=${Uri.encodeComponent(text)}'),
-                  mode: LaunchMode.externalApplication);
+              final all = _states ?? const <StationState>[];
+              all.isEmpty
+                  ? launchUrl(Uri.parse('https://wa.me/?text=${Uri.encodeComponent(text)}'),
+                      mode: LaunchMode.externalApplication)
+                  : ShareCard.share(all, s, text);
             },
           ),
           ListTile(
