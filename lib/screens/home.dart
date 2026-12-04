@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../app_state.dart';
 import '../models/station.dart';
@@ -64,6 +65,52 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       setState(() => _states = null);
       _refresh();
     }
+  }
+
+  Future<void> _send(String text) async {
+    final s = app.s;
+    final nums = app.store.familyNumbers;
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+            child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(s.t('chooseHow'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16))),
+          ),
+          ListTile(
+            leading: const Icon(Icons.chat_outlined),
+            title: Text(s.t('viaWhatsApp')),
+            onTap: () {
+              Navigator.pop(ctx);
+              launchUrl(Uri.parse('https://wa.me/?text=${Uri.encodeComponent(text)}'),
+                  mode: LaunchMode.externalApplication);
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.sms_outlined),
+            title: Text(s.t('viaSms')),
+            subtitle: nums.isEmpty ? Text(s.t('familyHelp')) : Text(nums.join(', ')),
+            onTap: () {
+              Navigator.pop(ctx);
+              launchUrl(Uri.parse('sms:${nums.join(',')}?body=${Uri.encodeComponent(text)}'));
+            },
+          ),
+        ]),
+      ),
+    );
+  }
+
+  String _statusSummary(List<StationState> states) {
+    final s = app.s;
+    final lines = [
+      for (final st in states)
+        '${st.station.river} (${st.station.place}): ${s.status(st.status)}${st.level == null ? '' : ', ${fmtM(st.level!)}'}'
+    ];
+    return '${s.t('statusText')}\n${lines.join('\n')}';
   }
 
   @override
@@ -132,6 +179,27 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               onPressed: _changeRivers,
               icon: const Icon(Icons.add_location_alt_outlined),
               label: Text(s.t('addRiver')),
+            ),
+            const SizedBox(height: 10),
+            FilledButton.icon(
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(52),
+                backgroundColor: const Color(0xFF1E6B45),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              ),
+              onPressed: () => _send(s.t('safeText')),
+              icon: const Icon(Icons.favorite_outline),
+              label: Text(s.t('tellFamily')),
+            ),
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(52),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              ),
+              onPressed: () => _send(_statusSummary(states)),
+              icon: const Icon(Icons.share_outlined),
+              label: Text(s.t('shareStatus')),
             ),
           ],
         ]),

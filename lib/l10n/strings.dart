@@ -8,6 +8,13 @@ class S {
 
   static const _t = <String, Map<String, String>>{
     'en': {
+      'tellFamily': 'Tell family I am safe',
+      'shareStatus': 'Share river status',
+      'viaWhatsApp': 'WhatsApp',
+      'viaSms': 'SMS to my family numbers',
+      'safeText': 'I am safe. Sent from Flood Alert.',
+      'statusText': 'Flood Alert river update:',
+      'chooseHow': 'Send with',
       'watchingN': 'Watching {n} river(s)',
       'staleWarn': 'This data is {h} h old. The DMC may not have published a newer bulletin yet.',
       'share': 'Share',
@@ -116,6 +123,13 @@ class S {
       'couldReach': ' Could reach Alert level in about {h} h.',
     },
     'si': {
+      'tellFamily': 'මම ආරක්ෂිතයි කියා පවුලට දන්වන්න',
+      'shareStatus': 'ගඟේ තත්ත්වය බෙදාගන්න',
+      'viaWhatsApp': 'WhatsApp',
+      'viaSms': 'පවුලේ අංකවලට SMS',
+      'safeText': 'මම ආරක්ෂිතයි. ගංවතුර අනතුරු ඇඟවීම මඟින් යැවිණි.',
+      'statusText': 'ගංවතුර අනතුරු ඇඟවීම - ගංගා තත්ත්වය:',
+      'chooseHow': 'යවන්නේ',
       'watchingN': 'ගංගා {n}ක් නිරීක්ෂණය කරයි',
       'staleWarn': 'මෙම දත්ත පැය {h}කට පැරණියි. DMC එක තවම නව වාර්තාවක් නිකුත් කර නොතිබිය හැක.',
       'share': 'බෙදාගන්න',
@@ -224,6 +238,13 @@ class S {
       'couldReach': ' පැය {h}කින් පමණ අනතුරු මට්ටමට ළඟා විය හැක.',
     },
     'ta': {
+      'tellFamily': 'நான் பாதுகாப்பாக இருக்கிறேன் என்று குடும்பத்துக்குச் சொல்',
+      'shareStatus': 'ஆற்று நிலையைப் பகிர்',
+      'viaWhatsApp': 'WhatsApp',
+      'viaSms': 'குடும்ப எண்களுக்கு SMS',
+      'safeText': 'நான் பாதுகாப்பாக இருக்கிறேன். வெள்ள எச்சரிக்கை செயலி மூலம் அனுப்பப்பட்டது.',
+      'statusText': 'வெள்ள எச்சரிக்கை - ஆற்று நிலை:',
+      'chooseHow': 'இதன் மூலம் அனுப்பு',
       'watchingN': '{n} ஆறுகள் கண்காணிப்பில்',
       'staleWarn': 'இந்தத் தரவு {h} மணி நேரம் பழையது. DMC புதிய அறிக்கையை இன்னும் வெளியிடாமல் இருக்கலாம்.',
       'share': 'பகிர்',
