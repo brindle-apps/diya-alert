@@ -132,6 +132,7 @@ class Notifier {
       // Pulling down the shade silences a single ring, so ring again every minute
       // until someone opens the alert (or the river drops).
       await plugin.periodicallyShow(_repeatId(station), plainTitle, body, RepeatInterval.everyMinute, details,
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
           payload: payload);
     }
   }
