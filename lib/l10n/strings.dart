@@ -8,6 +8,7 @@ class S {
 
   static const _t = <String, Map<String, String>>{
     'en': {
+      'adLine': 'Get free river flood alerts on your phone: search "Flood Alert Sri Lanka" or visit',
       'tellFamily': 'Tell family I am safe',
       'shareStatus': 'Share river status',
       'viaWhatsApp': 'WhatsApp',
@@ -123,6 +124,7 @@ class S {
       'couldReach': ' Could reach Alert level in about {h} h.',
     },
     'si': {
+      'adLine': 'ඔබේ දුරකථනයට නොමිලේ ගංවතුර අනතුරු ඇඟවීම් ලබාගන්න: "Flood Alert Sri Lanka" සොයන්න හෝ බලන්න',
       'tellFamily': 'මම ආරක්ෂිතයි කියා පවුලට දන්වන්න',
       'shareStatus': 'ගඟේ තත්ත්වය බෙදාගන්න',
       'viaWhatsApp': 'WhatsApp',
@@ -238,6 +240,7 @@ class S {
       'couldReach': ' පැය {h}කින් පමණ අනතුරු මට්ටමට ළඟා විය හැක.',
     },
     'ta': {
+      'adLine': 'உங்கள் தொலைபேசியில் இலவச வெள்ள எச்சரிக்கைகளைப் பெறுங்கள்: "Flood Alert Sri Lanka" தேடுங்கள் அல்லது பாருங்கள்',
       'tellFamily': 'நான் பாதுகாப்பாக இருக்கிறேன் என்று குடும்பத்துக்குச் சொல்',
       'shareStatus': 'ஆற்று நிலையைப் பகிர்',
       'viaWhatsApp': 'WhatsApp',

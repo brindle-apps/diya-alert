@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../app_state.dart';
+import '../config.dart';
 import '../models/station.dart';
 import '../widgets/common.dart';
 
@@ -42,7 +43,7 @@ class _DetailScreenState extends State<DetailScreen> {
                   'place': station.place,
                   'status': s.status(_st.status),
                   'lv': fmtM(level),
-                });
+                }) + '\n\n${s.t('adLine')} $kAppLink';
                 launchUrl(Uri.parse('https://wa.me/?text=${Uri.encodeComponent(text)}'),
                     mode: LaunchMode.externalApplication);
               },

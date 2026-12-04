@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../app_state.dart';
+import '../config.dart';
 import '../models/station.dart';
 import '../services/monitor.dart';
 import '../widgets/common.dart';
@@ -104,6 +105,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
+  /// Short advert added to every message people send, so it spreads.
+  String _ad() => '${app.s.t('adLine')} $kAppLink';
+
   String _statusSummary(List<StationState> states) {
     final s = app.s;
     final lines = [
@@ -187,7 +191,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 backgroundColor: const Color(0xFF1E6B45),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
               ),
-              onPressed: () => _send(s.t('safeText')),
+              onPressed: () => _send('${s.t('safeText')}\n\n${_statusSummary(states)}\n\n${_ad()}'),
               icon: const Icon(Icons.favorite_outline),
               label: Text(s.t('tellFamily')),
             ),
@@ -197,7 +201,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 minimumSize: const Size.fromHeight(52),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
               ),
-              onPressed: () => _send(_statusSummary(states)),
+              onPressed: () => _send('${_statusSummary(states)}\n\n${_ad()}'),
               icon: const Icon(Icons.share_outlined),
               label: Text(s.t('shareStatus')),
             ),

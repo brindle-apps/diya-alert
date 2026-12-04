@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../app_state.dart';
+import '../config.dart';
 import '../models/station.dart';
 import '../services/notifications.dart';
 import '../widgets/common.dart';
@@ -42,7 +43,8 @@ class _CriticalScreenState extends State<CriticalScreen> {
   Future<void> _tellFamily() async {
     final nums = app.store.familyNumbers;
     final where = _st == null ? '' : ' (${_st!.station.place})';
-    final body = Uri.encodeComponent("I'm safe$where. Sent from Flood Alert.");
+    final lvl = _st?.level == null ? '' : ' ${fmtM(_st!.level!)}';
+    final body = Uri.encodeComponent("I'm safe$where.$lvl\n\n${app.s.t('adLine')} $kAppLink");
     await _open(Uri.parse('sms:${nums.join(',')}?body=$body'));
   }
 
