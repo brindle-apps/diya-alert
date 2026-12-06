@@ -110,7 +110,25 @@ class _CriticalScreenState extends State<CriticalScreen> {
           step(1, s.t('step1')),
           step(2, s.t('step2')),
           step(3, s.t('step3')),
-          const SizedBox(height: 20),
+          const SizedBox(height: 18),
+          SizedBox(
+            height: 62,
+            child: FilledButton.icon(
+              style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xFF3B0606),
+                  foregroundColor: Colors.white,
+                  side: const BorderSide(color: Colors.white, width: 3),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+              icon: const Icon(Icons.notifications_off, size: 26),
+              label: Text(s.t('stopAlarm'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+              onPressed: () async {
+                await Notifier.acknowledge(widget.deviceKey);
+                await app.store.p.setString('ack_${widget.deviceKey}', 'major');
+                if (context.mounted) Navigator.of(context).maybePop();
+              },
+            ),
+          ),
+          const SizedBox(height: 14),
           SizedBox(
             height: 58,
             child: FilledButton.icon(
@@ -133,13 +151,6 @@ class _CriticalScreenState extends State<CriticalScreen> {
           TextButton(
             onPressed: () => _open(Uri.parse('tel:0112136222')),
             child: Text(s.t('busy117'), style: const TextStyle(color: pale)),
-          ),
-          TextButton(
-            onPressed: () async {
-              await Notifier.plugin.cancelAll();
-              if (context.mounted) Navigator.of(context).maybePop();
-            },
-            child: Text(s.t('stopAlarm'), style: const TextStyle(color: pale, fontWeight: FontWeight.w600)),
           ),
         ]),
       ),
