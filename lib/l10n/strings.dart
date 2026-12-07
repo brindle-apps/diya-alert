@@ -10,8 +10,7 @@ class S {
     'en': {
       'warnings': 'Official warnings',
       'warningsSub': 'Flood warnings published by the Disaster Management Centre (DMC), newest first. Tap one to read it on the DMC site.',
-      'noWarnings': 'No official warnings right now.
-Pull down to refresh.',
+      'noWarnings': 'No official warnings right now.\nPull down to refresh.',
       'yourRiver': 'Your river',
       'warningsSource': 'Source: Disaster Management Centre, Sri Lanka. This app is not an official DMC app.',
       'warnNotif': 'New official flood warning',
@@ -139,8 +138,7 @@ Pull down to refresh.',
     'si': {
       'warnings': 'නිල අනතුරු ඇඟවීම්',
       'warningsSub': 'ආපදා කළමනාකරණ මධ්‍යස්ථානය (DMC) නිකුත් කළ ගංවතුර අනතුරු ඇඟවීම්, අලුත්ම ඉහළින්. DMC අඩවියේ කියවීමට එකක් ඔබන්න.',
-      'noWarnings': 'දැනට නිල අනතුරු ඇඟවීම් නැත.
-නැවුම් කිරීමට පහළට අදින්න.',
+      'noWarnings': 'දැනට නිල අනතුරු ඇඟවීම් නැත.\nනැවුම් කිරීමට පහළට අදින්න.',
       'yourRiver': 'ඔබේ ගඟ',
       'warningsSource': 'මූලාශ්‍රය: ආපදා කළමනාකරණ මධ්‍යස්ථානය, ශ්‍රී ලංකාව. මෙය DMC හි නිල යෙදුමක් නොවේ.',
       'warnNotif': 'නව නිල ගංවතුර අනතුරු ඇඟවීමක්',
@@ -268,8 +266,7 @@ Pull down to refresh.',
     'ta': {
       'warnings': 'அதிகாரப்பூர்வ எச்சரிக்கைகள்',
       'warningsSub': 'பேரிடர் மேலாண்மை மையம் (DMC) வெளியிட்ட வெள்ள எச்சரிக்கைகள், புதியவை முதலில். DMC தளத்தில் படிக்க ஒன்றைத் தொடவும்.',
-      'noWarnings': 'தற்போது அதிகாரப்பூர்வ எச்சரிக்கைகள் இல்லை.
-புதுப்பிக்க கீழே இழுக்கவும்.',
+      'noWarnings': 'தற்போது அதிகாரப்பூர்வ எச்சரிக்கைகள் இல்லை.\nபுதுப்பிக்க கீழே இழுக்கவும்.',
       'yourRiver': 'உங்கள் ஆறு',
       'warningsSource': 'ஆதாரம்: பேரிடர் மேலாண்மை மையம், இலங்கை. இது DMC-யின் அதிகாரப்பூர்வ செயலி அல்ல.',
       'warnNotif': 'புதிய அதிகாரப்பூர்வ வெள்ள எச்சரிக்கை',
