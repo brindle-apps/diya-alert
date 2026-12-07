@@ -69,14 +69,19 @@ def http_get(url: str) -> bytes:
     raise SystemExit(f"Could not download {url}: {last}")
 
 
-def latest_pdf_url() -> str:
+def candidate_pdf_urls(limit: int = 10) -> list:
+    """Newest-first PDF links on the list page. The page also carries other documents
+    (e.g. 'Flood Warning for Deduru Oya'), so the caller tries each until one parses
+    as a water-level table."""
     html = http_get(LIST_URL).decode("utf-8", "replace")
     links = re.findall(r'href="([^"]*images/dmcreports/[^"]+\.pdf)"', html, re.IGNORECASE)
     if not links:
         raise SystemExit("No bulletin PDF link found on the DMC page")
-    href = unescape(links[0])
-    href = href.replace(" ", "%20")
-    return href if href.startswith("http") else BASE + "/" + href.lstrip("/")
+    urls = []
+    for href in links[:limit]:
+        href = unescape(href).replace(" ", "%20")
+        urls.append(href if href.startswith("http") else BASE + "/" + href.lstrip("/"))
+    return urls
 
 
 def pdf_to_text(pdf: Path) -> str:
@@ -236,24 +241,34 @@ def main():
     a = ap.parse_args()
 
     url = None
-    if a.text:
-        text = Path(a.text).read_text()
-    elif a.pdf:
-        text = pdf_to_text(Path(a.pdf))
+    data = None
+    if a.text or a.pdf:
+        text = Path(a.text).read_text() if a.text else pdf_to_text(Path(a.pdf))
+        data = parse(text)
+        if len(data["stations"]) < 10:
+            sys.exit(f"Parsed only {len(data['stations'])} stations; refusing to publish.")
     else:
-        url = latest_pdf_url()
-        tmp = Path("/tmp/dmc_latest.pdf")
-        tmp.write_bytes(http_get(url))
-        text = pdf_to_text(tmp)
+        for cand in candidate_pdf_urls():
+            tmp = Path("/tmp/dmc_latest.pdf")
+            try:
+                tmp.write_bytes(http_get(cand))
+                text = pdf_to_text(tmp)
+                parsed = parse(text)
+            except BaseException as e:  # noqa: BLE001  (SystemExit from http_get included)
+                print(f"Skipping {cand}: {e}", file=sys.stderr)
+                continue
+            if len(parsed["stations"]) >= 10:
+                url, data = cand, parsed
+                break
+            print(f"Skipping {cand}: not a water-level table ({len(parsed['stations'])} stations)", file=sys.stderr)
+        if data is None:
+            sys.exit("None of the newest DMC documents is a water-level bulletin; keeping the previous data.")
 
     # Keep the raw text next to the JSON so layout problems can be diagnosed without the PDF.
     raw = Path(a.out).with_name("last_bulletin.txt")
     raw.parent.mkdir(parents=True, exist_ok=True)
     raw.write_text(text)
 
-    data = parse(text)
-    if len(data["stations"]) < 10:
-        sys.exit(f"Parsed only {len(data['stations'])} stations; refusing to publish. The bulletin layout may have changed.")
     if url:
         data["pdf"] = url
     out = Path(a.out)
