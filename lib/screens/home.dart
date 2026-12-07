@@ -12,6 +12,7 @@ import '../widgets/common.dart';
 import 'critical.dart';
 import 'detail.dart';
 import 'safety.dart';
+import 'warnings.dart';
 import 'settings.dart';
 import 'setup.dart';
 
@@ -147,6 +148,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             tooltip: s.t('addRiver'),
             icon: const Icon(Icons.add_location_alt_outlined),
             onPressed: _changeRivers,
+          ),
+          IconButton(
+            tooltip: s.t('warnings'),
+            icon: const Icon(Icons.campaign_outlined),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WarningsScreen())),
           ),
           IconButton(
             tooltip: s.t('safety'),

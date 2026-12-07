@@ -83,6 +83,21 @@ def test_real_bulletin_tricky_rows():
     assert not [x for x in by.values() if len(x["river"]) < 4]
 
 
+HTML = """<table><tr><th>Title</th><th>Date</th><th>Time</th><th>PDF</th></tr>
+<tr><td>Flood Warning for Deduru Oya - 01</td><td>2026-12-07</td><td>19:00</td><td><a href="images/dmcreports/Flood_Warning_Deduru__1.pdf">Download</a></td></tr>
+<tr><td>water level</td><td>2026-12-07</td><td>18:30</td><td><a href="/images/dmcreports/Water_level_&amp;_Rainfall_2026__2.pdf">Download</a></td></tr>
+<tr><td>Flood Warning for Amban Ganga Sub Basin</td><td>2026-12-07</td><td>15:30</td><td><a href="https://www.dmc.gov.lk/images/dmcreports/Amban__3.pdf">Download</a></td></tr></table>"""
+
+
+def test_list_entries_and_warnings():
+    e = d.list_entries(HTML)
+    assert [x["time"] for x in e] == ["19:00", "18:30", "15:30"]
+    assert e[1]["pdf"] == "https://www.dmc.gov.lk/images/dmcreports/Water_level_&_Rainfall_2026__2.pdf"
+    w = d.warning_entries(e)
+    assert [x["title"] for x in w] == ["Flood Warning for Deduru Oya - 01", "Flood Warning for Amban Ganga Sub Basin"]
+    assert len(d.candidate_pdf_urls(HTML)) == 3
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

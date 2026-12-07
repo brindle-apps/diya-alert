@@ -8,6 +8,14 @@ class S {
 
   static const _t = <String, Map<String, String>>{
     'en': {
+      'warnings': 'Official warnings',
+      'warningsSub': 'Flood warnings published by the Disaster Management Centre (DMC), newest first. Tap one to read it on the DMC site.',
+      'noWarnings': 'No official warnings right now.
+Pull down to refresh.',
+      'yourRiver': 'Your river',
+      'warningsSource': 'Source: Disaster Management Centre, Sri Lanka. This app is not an official DMC app.',
+      'warnNotif': 'New official flood warning',
+      'warnNotifBody': 'The DMC has published: {t}. Tap to open.',
       'ok': 'OK',
       'areYouSafe': 'Are you safe?',
       'followBody': 'The river is still at Major flood level. Tap I am safe so we stop asking, or tell us if you need help.',
@@ -129,6 +137,14 @@ class S {
       'couldReach': ' Could reach Alert level in about {h} h.',
     },
     'si': {
+      'warnings': 'නිල අනතුරු ඇඟවීම්',
+      'warningsSub': 'ආපදා කළමනාකරණ මධ්‍යස්ථානය (DMC) නිකුත් කළ ගංවතුර අනතුරු ඇඟවීම්, අලුත්ම ඉහළින්. DMC අඩවියේ කියවීමට එකක් ඔබන්න.',
+      'noWarnings': 'දැනට නිල අනතුරු ඇඟවීම් නැත.
+නැවුම් කිරීමට පහළට අදින්න.',
+      'yourRiver': 'ඔබේ ගඟ',
+      'warningsSource': 'මූලාශ්‍රය: ආපදා කළමනාකරණ මධ්‍යස්ථානය, ශ්‍රී ලංකාව. මෙය DMC හි නිල යෙදුමක් නොවේ.',
+      'warnNotif': 'නව නිල ගංවතුර අනතුරු ඇඟවීමක්',
+      'warnNotifBody': 'DMC නිකුත් කළේ: {t}. විවෘත කිරීමට ඔබන්න.',
       'ok': 'හරි',
       'areYouSafe': 'ඔබ ආරක්ෂිතද?',
       'followBody': 'ගඟ තවමත් මහා ගංවතුර මට්ටමේ පවතී. අපි අසන එක නවත්වන්න "මම ආරක්ෂිතයි" ඔබන්න, නැතිනම් උදව් අවශ්‍ය නම් කියන්න.',
@@ -250,6 +266,14 @@ class S {
       'couldReach': ' පැය {h}කින් පමණ අනතුරු මට්ටමට ළඟා විය හැක.',
     },
     'ta': {
+      'warnings': 'அதிகாரப்பூர்வ எச்சரிக்கைகள்',
+      'warningsSub': 'பேரிடர் மேலாண்மை மையம் (DMC) வெளியிட்ட வெள்ள எச்சரிக்கைகள், புதியவை முதலில். DMC தளத்தில் படிக்க ஒன்றைத் தொடவும்.',
+      'noWarnings': 'தற்போது அதிகாரப்பூர்வ எச்சரிக்கைகள் இல்லை.
+புதுப்பிக்க கீழே இழுக்கவும்.',
+      'yourRiver': 'உங்கள் ஆறு',
+      'warningsSource': 'ஆதாரம்: பேரிடர் மேலாண்மை மையம், இலங்கை. இது DMC-யின் அதிகாரப்பூர்வ செயலி அல்ல.',
+      'warnNotif': 'புதிய அதிகாரப்பூர்வ வெள்ள எச்சரிக்கை',
+      'warnNotifBody': 'DMC வெளியிட்டது: {t}. திறக்க தொடவும்.',
       'ok': 'சரி',
       'areYouSafe': 'நீங்கள் பாதுகாப்பாக இருக்கிறீர்களா?',
       'followBody': 'ஆறு இன்னும் பெரிய வெள்ள நிலையில் உள்ளது. கேட்பதை நிறுத்த "நான் பாதுகாப்பாக இருக்கிறேன்" அழுத்தவும், உதவி தேவைப்பட்டால் சொல்லவும்.',

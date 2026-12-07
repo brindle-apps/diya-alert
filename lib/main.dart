@@ -6,6 +6,7 @@ import 'models/station.dart';
 import 'screens/alert_page.dart';
 import 'screens/critical.dart';
 import 'screens/safety.dart';
+import 'screens/warnings.dart';
 import 'screens/home.dart';
 import 'screens/setup.dart';
 import 'screens/welcome.dart';
@@ -31,6 +32,10 @@ void openFromNotification(String? payload, [String? actionId]) {
   if (payload == null) return;
   final parts = payload.split('|');
   if (parts.length != 2) return;
+  if (parts[0] == 'warning') {
+    navigatorKey.currentState?.push(MaterialPageRoute(builder: (_) => const WarningsScreen()));
+    return;
+  }
   if (parts[0] == 'followup') {
     Notifier.acknowledge(parts[1]);
     if (actionId == 'safe') {

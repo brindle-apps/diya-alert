@@ -174,6 +174,20 @@ class Notifier {
     await plugin.show((_id(station) + 2) & 0x7fffffff, title, body, details, payload: 'followup|${station.deviceKey}');
   }
 
+  /// A new official DMC warning that names a river the person watches.
+  static Future<void> warning({required String id, required String title, required String body}) async {
+    final details = NotificationDetails(
+      android: AndroidNotificationDetails('official_warning', 'Official DMC warnings',
+          channelDescription: 'Flood warnings published by the DMC for your rivers',
+          importance: Importance.high,
+          priority: Priority.high,
+          category: AndroidNotificationCategory.alarm,
+          styleInformation: BigTextStyleInformation(body)),
+      iOS: const DarwinNotificationDetails(interruptionLevel: InterruptionLevel.timeSensitive),
+    );
+    await plugin.show(id.hashCode & 0x7fffffff, title, body, details, payload: 'warning|warnings');
+  }
+
   static Future<void> info({required Station station, required String title, required String body}) async {
     await acknowledge(station.deviceKey);
     final details = NotificationDetails(

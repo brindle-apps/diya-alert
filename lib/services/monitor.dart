@@ -6,6 +6,7 @@ import '../data/repository.dart';
 import '../data/store.dart';
 import '../l10n/strings.dart';
 import '../models/station.dart';
+import '../data/warnings.dart';
 import 'notifications.dart';
 
 /// Checks every watched river and sends the right kind of alert.
@@ -24,6 +25,27 @@ class Monitor {
     final r = repo ?? Repository(store);
     final s = S(store.language ?? 'en');
     final states = await r.watchedStates();
+
+    // New official DMC warning that names a watched river: tell the person once.
+    try {
+      final rivers = states.map((e) => e.station.region).toList();
+      final seenKey = 'warned_ids';
+      final seen = store.p.getStringList(seenKey) ?? <String>[];
+      final fresh = (await WarningsApi.load(store))
+          .where((w) => !seen.contains(w.id) && (w.time == null || DateTime.now().difference(w.time!).inHours < 36))
+          .toList();
+      if (seen.isEmpty && fresh.isNotEmpty) {
+        // First run on this phone: remember what exists without announcing old warnings.
+        await store.p.setStringList(seenKey, fresh.map((w) => w.id).toList());
+      } else {
+        for (final w in fresh) {
+          if (w.mentions(rivers)) {
+            await Notifier.warning(id: w.id, title: s.t('warnNotif'), body: s.f('warnNotifBody', {'t': w.title}));
+          }
+        }
+        if (fresh.isNotEmpty) await store.p.setStringList(seenKey, [...seen, ...fresh.map((w) => w.id)]);
+      }
+    } catch (_) {}
 
     for (final st in states) {
       final level = st.level;

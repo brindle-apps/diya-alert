@@ -69,19 +69,50 @@ def http_get(url: str) -> bytes:
     raise SystemExit(f"Could not download {url}: {last}")
 
 
-def candidate_pdf_urls(limit: int = 10) -> list:
+def list_html() -> str:
+    return http_get(LIST_URL).decode("utf-8", "replace")
+
+
+def candidate_pdf_urls(html: str, limit: int = 10) -> list:
     """Newest-first PDF links on the list page. The page also carries other documents
     (e.g. 'Flood Warning for Deduru Oya'), so the caller tries each until one parses
     as a water-level table."""
-    html = http_get(LIST_URL).decode("utf-8", "replace")
     links = re.findall(r'href="([^"]*images/dmcreports/[^"]+\.pdf)"', html, re.IGNORECASE)
     if not links:
         raise SystemExit("No bulletin PDF link found on the DMC page")
-    urls = []
-    for href in links[:limit]:
-        href = unescape(href).replace(" ", "%20")
-        urls.append(href if href.startswith("http") else BASE + "/" + href.lstrip("/"))
-    return urls
+    return [_abs(h) for h in links[:limit]]
+
+
+def _abs(href: str) -> str:
+    href = unescape(href).replace(" ", "%20")
+    return href if href.startswith("http") else BASE + "/" + href.lstrip("/")
+
+
+def _clean(cell: str) -> str:
+    return re.sub(r"\s+", " ", unescape(re.sub(r"<[^>]+>", " ", cell))).strip()
+
+
+def list_entries(html: str) -> list:
+    """Every table row of the list page that links to a PDF: title, date, time, pdf."""
+    out = []
+    for row in re.findall(r"<tr\b.*?</tr>", html, re.IGNORECASE | re.DOTALL):
+        m = re.search(r'href="([^"]*images/dmcreports/[^"]+\.pdf)"', row, re.IGNORECASE)
+        if not m:
+            continue
+        cells = [_clean(c) for c in re.findall(r"<t[dh]\b.*?>(.*?)</t[dh]>", row, re.IGNORECASE | re.DOTALL)]
+        date = next((c for c in cells if re.fullmatch(r"\d{4}-\d{2}-\d{2}", c)), None)
+        tm = next((c for c in cells if re.fullmatch(r"\d{1,2}:\d{2}", c)), None)
+        title = next((c for c in cells if c and c != date and c != tm and not c.isdigit()
+                      and not c.lower().startswith(("download", "view", "pdf"))), "")
+        if date and title:
+            out.append({"title": title, "date": date, "time": tm or "", "pdf": _abs(m[1])})
+    return out
+
+
+def warning_entries(entries: list, limit: int = 30) -> list:
+    """Official flood / landslide warnings, newest first, as listed by the DMC."""
+    w = [e for e in entries if "warning" in e["title"].lower()]
+    return w[:limit]
 
 
 def pdf_to_text(pdf: Path) -> str:
@@ -233,6 +264,16 @@ def parse(text: str):
     return {"source": "Disaster Management Centre, Sri Lanka (dmc.gov.lk)", "issued": issued.isoformat(), "stations": stations}
 
 
+def write_warnings(html: str, out_path: str):
+    items = warning_entries(list_entries(html))
+    out = Path(out_path).with_name("warnings.json")
+    old = json.loads(out.read_text()).get("items") if out.exists() else None
+    if items == old or (not items and old):
+        return  # unchanged, or the page layout changed: keep the last good list
+    out.write_text(json.dumps({"updated": datetime.now(LK).isoformat(), "items": items}, indent=1, ensure_ascii=False) + "\n")
+    print(f"Wrote {out}: {len(items)} warnings")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--pdf")
@@ -248,7 +289,9 @@ def main():
         if len(data["stations"]) < 10:
             sys.exit(f"Parsed only {len(data['stations'])} stations; refusing to publish.")
     else:
-        for cand in candidate_pdf_urls():
+        html = list_html()
+        write_warnings(html, a.out)
+        for cand in candidate_pdf_urls(html):
             tmp = Path("/tmp/dmc_latest.pdf")
             try:
                 tmp.write_bytes(http_get(cand))

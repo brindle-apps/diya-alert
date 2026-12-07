@@ -31,8 +31,8 @@ jobs:
           git config user.email "actions@users.noreply.github.com"
           for i in $(seq 1 33); do
             python3 scripts/dmc_fetch.py || echo "fetch failed, will retry"
-            if [ -n "$(git status --porcelain data/latest.json)" ]; then
-              git add data/latest.json data/last_bulletin.txt
+            if [ -n "$(git status --porcelain data/latest.json data/warnings.json)" ]; then
+              git add data/latest.json data/last_bulletin.txt data/warnings.json
               git commit -m "Update river data ($(date -u +%Y-%m-%dT%H:%MZ))"
               git pull -q --rebase && git push || echo "push failed, will retry"
             else
