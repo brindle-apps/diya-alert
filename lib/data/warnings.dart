@@ -11,12 +11,13 @@ class OfficialWarning {
   final String title;
   final DateTime? time;
   final String pdf;
-  const OfficialWarning(this.title, this.time, this.pdf);
+  final String level; // colour printed on the warning, lower case ('amber'), or ''
+  const OfficialWarning(this.title, this.time, this.pdf, [this.level = '']);
 
   factory OfficialWarning.fromJson(Map<String, dynamic> j) {
     final t = '${j['time'] ?? ''}'.padLeft(5, '0');
     final when = DateTime.tryParse('${j['date']}T${t.isEmpty || t == '00000' ? '00:00' : t}:00+05:30');
-    return OfficialWarning('${j['title']}', when, '${j['pdf']}');
+    return OfficialWarning('${j['title']}', when, '${j['pdf']}', '${j['level'] ?? ''}');
   }
 
   /// True when the warning's title names one of these rivers (matched on the river name).
@@ -26,6 +27,10 @@ class OfficialWarning {
   }
 
   String get id => pdf;
+
+  /// 1 = Amber / unknown (one notification), 2 = Orange (repeats until opened),
+  /// 3 = Red (repeats like a Major alarm, ignores quiet hours).
+  int get rank => switch (level) { 'red' => 3, 'orange' => 2, _ => 1 };
 }
 
 class WarningsApi {

@@ -174,18 +174,38 @@ class Notifier {
     await plugin.show((_id(station) + 2) & 0x7fffffff, title, body, details, payload: 'followup|${station.deviceKey}');
   }
 
-  /// A new official DMC warning that names a river the person watches.
-  static Future<void> warning({required String id, required String title, required String body}) async {
+  /// A new official DMC warning that names a river the person watches. [rank] 1 = single
+  /// notification, 2+ = repeats every minute and cannot be swiped away until the warning is opened.
+  static Future<void> warning({required String id, required String title, required String body, int rank = 1}) async {
+    final loud = rank >= 2;
     final details = NotificationDetails(
-      android: AndroidNotificationDetails('official_warning', 'Official DMC warnings',
+      android: AndroidNotificationDetails(loud ? 'official_warning_loud' : 'official_warning',
+          loud ? 'Official DMC warnings (orange / red)' : 'Official DMC warnings',
           channelDescription: 'Flood warnings published by the DMC for your rivers',
-          importance: Importance.high,
-          priority: Priority.high,
+          importance: loud ? Importance.max : Importance.high,
+          priority: loud ? Priority.max : Priority.high,
           category: AndroidNotificationCategory.alarm,
+          ongoing: loud,
+          autoCancel: !loud,
+          additionalFlags: loud ? _insistent : null,
           styleInformation: BigTextStyleInformation(body)),
       iOS: const DarwinNotificationDetails(interruptionLevel: InterruptionLevel.timeSensitive),
     );
-    await plugin.show(id.hashCode & 0x7fffffff, title, body, details, payload: 'warning|warnings');
+    final nid = id.hashCode & 0x7fffffff;
+    await plugin.show(nid, title, body, details, payload: 'warning|warnings');
+    if (loud) {
+      await plugin.periodicallyShow((nid + 1) & 0x7fffffff, title, body, RepeatInterval.everyMinute, details,
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle, payload: 'warning|warnings');
+    }
+  }
+
+  /// Opening the warnings page stops any repeating warning alarm.
+  static Future<void> acknowledgeWarnings(Iterable<String> ids) async {
+    for (final id in ids) {
+      final nid = id.hashCode & 0x7fffffff;
+      await plugin.cancel(nid);
+      await plugin.cancel((nid + 1) & 0x7fffffff);
+    }
   }
 
   static Future<void> info({required Station station, required String title, required String body}) async {

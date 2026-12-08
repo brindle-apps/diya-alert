@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../app_state.dart';
 import '../data/warnings.dart';
+import '../services/notifications.dart';
 import '../widgets/common.dart';
 
 /// Every official DMC warning, newest first, for everyone: warnings for the rivers the person
@@ -29,6 +30,7 @@ class _WarningsScreenState extends State<WarningsScreen> {
     try {
       rivers = (await app.repo.watchedStations()).map((s) => s.region).toList();
     } catch (_) {}
+    await Notifier.acknowledgeWarnings(w.map((e) => e.id));
     if (w.isNotEmpty) {
       await app.store.p.setString('warnings_seen', w.first.id);
     }
@@ -76,9 +78,10 @@ class _WarningsScreenState extends State<WarningsScreen> {
                     child: ListTile(
                       minVerticalPadding: 14,
                       leading: Icon(Icons.warning_amber_rounded,
-                          color: w.mentions(rivers) ? const Color(0xFFC21F1F) : const Color(0xFFB58100), size: 30),
+                          color: w.level == 'red' ? const Color(0xFFC21F1F) : w.level == 'orange' ? const Color(0xFFE06A00) : w.mentions(rivers) ? const Color(0xFFC21F1F) : const Color(0xFFB58100), size: 30),
                       title: Text(w.title, style: const TextStyle(fontWeight: FontWeight.w700)),
                       subtitle: Text([
+                        if (w.level.isNotEmpty) '${w.level[0].toUpperCase()}${w.level.substring(1)}',
                         _when(w.time),
                         if (w.mentions(rivers)) s.t('yourRiver'),
                       ].where((e) => e.isNotEmpty).join('  ·  ')),

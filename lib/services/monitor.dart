@@ -38,12 +38,16 @@ class Monitor {
         // First run on this phone: remember what exists without announcing old warnings.
         await store.p.setStringList(seenKey, fresh.map((w) => w.id).toList());
       } else {
+        final done = <String>[];
         for (final w in fresh) {
-          if (w.mentions(rivers)) {
-            await Notifier.warning(id: w.id, title: s.t('warnNotif'), body: s.f('warnNotifBody', {'t': w.title}));
+          final held = w.mentions(rivers) && store.inQuietHours() && w.rank < 3;
+          if (!held) done.add(w.id); // held ones are retried after quiet hours
+          // Amber/unknown and Orange are held back during quiet hours; Red always rings.
+          if (w.mentions(rivers) && !(store.inQuietHours() && w.rank < 3)) {
+            await Notifier.warning(id: w.id, title: s.t('warnNotif'), body: s.f('warnNotifBody', {'t': w.title}), rank: w.rank);
           }
         }
-        if (fresh.isNotEmpty) await store.p.setStringList(seenKey, [...seen, ...fresh.map((w) => w.id)]);
+        if (done.isNotEmpty) await store.p.setStringList(seenKey, [...seen, ...done]);
       }
     } catch (_) {}
 

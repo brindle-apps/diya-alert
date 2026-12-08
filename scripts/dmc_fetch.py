@@ -115,6 +115,32 @@ def warning_entries(entries: list, limit: int = 30) -> list:
     return w[:limit]
 
 
+LEVEL_RE = re.compile(r"colou?r\s*[-\u2013\u2014:]\s*([A-Za-z]+)", re.I)
+
+
+def warning_level(text: str) -> str:
+    """The colour the warning states ('amber', 'orange', 'red', ...), or '' when none is printed."""
+    m = LEVEL_RE.search(text or "")
+    return m.group(1).lower() if m else ""
+
+
+def add_levels(items: list, old: list | None) -> list:
+    """Read each warning's colour from its own PDF; reuse what is already known."""
+    known = {o.get("pdf"): o.get("level", "") for o in (old or []) if o.get("level")}
+    for it in items:
+        if it["pdf"] in known:
+            it["level"] = known[it["pdf"]]
+            continue
+        try:
+            tmp = Path("/tmp/dmc_warning.pdf")
+            tmp.write_bytes(http_get(it["pdf"]))
+            it["level"] = warning_level(pdf_to_text(tmp))
+        except BaseException as e:  # noqa: BLE001
+            print(f"No level for {it['pdf']}: {e}", file=sys.stderr)
+            it["level"] = ""
+    return items
+
+
 def pdf_to_text(pdf: Path) -> str:
     out = subprocess.run(["pdftotext", "-layout", str(pdf), "-"], capture_output=True, text=True, check=True)
     return out.stdout
@@ -268,7 +294,10 @@ def write_warnings(html: str, out_path: str):
     items = warning_entries(list_entries(html))
     out = Path(out_path).with_name("warnings.json")
     old = json.loads(out.read_text()).get("items") if out.exists() else None
-    if items == old or (not items and old):
+    if not items and old:
+        return  # the page layout changed: keep the last good list
+    items = add_levels(items, old)
+    if items == old:
         return  # unchanged, or the page layout changed: keep the last good list
     out.write_text(json.dumps({"updated": datetime.now(LK).isoformat(), "items": items}, indent=1, ensure_ascii=False) + "\n")
     print(f"Wrote {out}: {len(items)} warnings")
