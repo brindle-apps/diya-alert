@@ -1,6 +1,13 @@
 {
- "updated": "2026-12-08T07:30:23.921322+05:30",
+ "updated": "2026-12-08T08:10:42.878353+05:30",
  "items": [
+  {
+   "title": "Flood Warning for Kala Oya Basin - No 01",
+   "date": "2026-12-08",
+   "time": "07:30",
+   "pdf": "https://www.dmc.gov.lk/images/dmcreports/Flood_Warning__for_Kala_Oya_Basin_-_No_01_-_2026__1796697273.pdf",
+   "level": "amber"
+  },
   {
    "title": "Flood Warning for Deduru Oya - 01",
    "date": "2026-12-07",
