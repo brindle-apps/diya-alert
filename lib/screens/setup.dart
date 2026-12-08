@@ -48,6 +48,27 @@ class _SetupScreenState extends State<SetupScreen> {
     }
   }
 
+  /// True when the ticks differ from what is saved.
+  bool get _changed {
+    final saved = app.store.watched.toSet();
+    return saved.length != _picked.length || !saved.containsAll(_picked);
+  }
+
+  Future<void> _confirmDiscard() async {
+    final s = app.s;
+    final discard = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(s.t('discardQ')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(s.t('keepEditing'))),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(s.t('discard'))),
+        ],
+      ),
+    );
+    if (discard == true && mounted) Navigator.of(context).pop();
+  }
+
   List<String> _regions(List<Station> list) => (list.map((s) => s.region).toSet().toList()..sort());
 
   Future<void> _save() async {
@@ -70,7 +91,12 @@ class _SetupScreenState extends State<SetupScreen> {
   Widget build(BuildContext context) {
     final s = app.s;
     final all = _all;
-    return Scaffold(
+    return PopScope(
+      canPop: widget.firstRun || !_changed,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop) _confirmDiscard();
+      },
+      child: Scaffold(
       appBar: widget.firstRun ? null : AppBar(title: Text(s.t('addRiver'))),
       body: SafeArea(
         child: Padding(
@@ -147,6 +173,12 @@ class _SetupScreenState extends State<SetupScreen> {
                 ]),
               ),
               const SizedBox(height: 12),
+              if (_picked.isEmpty) ...[
+                Text(s.t('pickOne'),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontWeight: FontWeight.w600, color: Color(0xFFA31818))),
+                const SizedBox(height: 8),
+              ],
               SizedBox(
                 height: 56,
                 child: FilledButton(
@@ -158,13 +190,14 @@ class _SetupScreenState extends State<SetupScreen> {
                   child: _saving
                       ? const SizedBox(
                           width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                      : Text('${s.t('startWatching')} (${_picked.length})',
+                      : Text('${s.t(widget.firstRun ? 'startWatching' : 'saveChanges')} (${_picked.length})',
                           style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
                 ),
               ),
             ],
           ]),
         ),
+      ),
       ),
     );
   }
