@@ -25,6 +25,9 @@ class Store {
   String? get language => p.getString(_kLang);
   Future<void> setLanguage(String code) => p.setString(_kLang, code);
 
+  bool get walkthroughSeen => p.getBool('walkthrough_seen') ?? false;
+  Future<void> setWalkthroughSeen() => p.setBool('walkthrough_seen', true);
+
   List<String> get watched => p.getStringList(_kWatched) ?? const [];
   Future<void> setWatched(List<String> keys) => p.setStringList(_kWatched, keys);
 

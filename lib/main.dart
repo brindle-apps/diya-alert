@@ -9,6 +9,7 @@ import 'screens/safety.dart';
 import 'screens/warnings.dart';
 import 'screens/home.dart';
 import 'screens/setup.dart';
+import 'screens/walkthrough.dart';
 import 'screens/welcome.dart';
 import 'services/monitor.dart';
 import 'services/notifications.dart';
@@ -66,9 +67,11 @@ class DiyaApp extends StatelessWidget {
       builder: (context, _) {
         final Widget start = app.store.language == null
             ? const WelcomeScreen()
-            : app.store.watched.isEmpty
-                ? const SetupScreen(firstRun: true)
-                : const HomeScreen();
+            : app.store.watched.isNotEmpty
+                ? const HomeScreen()
+                : app.store.walkthroughSeen
+                    ? const SetupScreen(firstRun: true)
+                    : const WalkthroughScreen(firstRun: true);
         return MaterialApp(
           title: 'Flood Alert',
           debugShowCheckedModeBanner: false,

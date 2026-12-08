@@ -7,6 +7,7 @@ import '../data/store.dart';
 import '../models/station.dart';
 import '../services/notifications.dart';
 import 'setup.dart';
+import 'walkthrough.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -58,9 +59,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
     final river = all.first.river;
     final text = switch (stage) {
-      FloodStatus.minor => ('Minor flood warning · $river', 'TEST: this is how a Minor flood warning looks and sounds.'),
-      FloodStatus.major => ('MAJOR FLOOD · $river', 'TEST: this is how a Major flood alarm looks. It rings until you open it.'),
-      _ => ('Alert level · $river', 'TEST: this is how an Alert-level notification looks.'),
+      FloodStatus.minor => ('TEST · Minor flood warning · $river', 'TEST: this is how a Minor flood warning looks and sounds.'),
+      FloodStatus.major => ('TEST · MAJOR FLOOD · $river', 'TEST: this is how a Major flood alarm looks. It rings until you open it.'),
+      _ => ('TEST · Alert level · $river', 'TEST: this is how an Alert-level notification looks.'),
     };
     await Notifier.flood(station: all.first, status: stage, title: text.$1, body: text.$2, okLabel: app.s.t('ok'));
     _say(app.s.t('testSent'));
@@ -205,6 +206,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
         ]),
         _group([
+          ListTile(
+            title: Text(s.t('howTo'), style: const TextStyle(fontWeight: FontWeight.w600)),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WalkthroughScreen())),
+          ),
           ListTile(
             title: Text(s.t('privacyPolicy'), style: const TextStyle(fontWeight: FontWeight.w600)),
             trailing: const Icon(Icons.open_in_new, size: 20),
