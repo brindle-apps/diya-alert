@@ -40,10 +40,9 @@ class Monitor {
       } else {
         final done = <String>[];
         for (final w in fresh) {
-          final held = w.mentions(rivers) && store.inQuietHours() && w.rank < 3;
-          if (!held) done.add(w.id); // held ones are retried after quiet hours
-          // Amber/unknown and Orange are held back during quiet hours; Red always rings.
-          if (w.mentions(rivers) && !(store.inQuietHours() && w.rank < 3)) {
+          done.add(w.id);
+          // Official warnings are never held back at night.
+          if (w.mentions(rivers)) {
             await Notifier.warning(id: w.id, title: s.t('warnNotif'), body: s.f('warnNotifBody', {'t': w.title}), rank: w.rank);
           }
         }
@@ -90,7 +89,9 @@ class Monitor {
           await store.p.remove('$k${station.deviceKey}');
         }
       }
-      final quiet = store.inQuietHours() && now.rank < FloodStatus.major.rank;
+      // Quiet hours only silence low-importance notes (early warnings, all-clear). Alert, Minor,
+      // Major and every official warning always come through, day or night.
+      final quiet = store.inQuietHours() && now.rank < FloodStatus.alert.rank;
       if (quiet && (now.rank != last.rank)) continue;
       final seen = store.p.getString('ack_${station.deviceKey}') == now.name;
       if (now.rank > last.rank || (now == last && now.rank >= FloodStatus.major.rank && !seen)) {
