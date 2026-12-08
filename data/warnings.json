@@ -1,17 +1,19 @@
 {
- "updated": "2026-12-08T01:53:24.648937+05:30",
+ "updated": "2026-12-08T07:30:23.921322+05:30",
  "items": [
   {
    "title": "Flood Warning for Deduru Oya - 01",
    "date": "2026-12-07",
    "time": "19:00",
-   "pdf": "https://www.dmc.gov.lk/images/dmcreports/Deduru_Oya_Flood_Warning_-_NO_01_(2026__1796652083.pdf"
+   "pdf": "https://www.dmc.gov.lk/images/dmcreports/Deduru_Oya_Flood_Warning_-_NO_01_(2026__1796652083.pdf",
+   "level": "amber"
   },
   {
    "title": "Flood Warning for Amban Ganga Sub Basin",
    "date": "2026-12-07",
    "time": "15:30",
-   "pdf": "https://www.dmc.gov.lk/images/dmcreports/Flood_Warning__for_Amban_Ganga_Sub_basin_in_Mahaweli_River_Basin_-_No_02_-_2026__1796639896.pdf"
+   "pdf": "https://www.dmc.gov.lk/images/dmcreports/Flood_Warning__for_Amban_Ganga_Sub_basin_in_Mahaweli_River_Basin_-_No_02_-_2026__1796639896.pdf",
+   "level": "amber"
   }
  ]
 }
