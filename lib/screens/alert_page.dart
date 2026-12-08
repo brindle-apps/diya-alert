@@ -101,7 +101,7 @@ class _AlertPageState extends State<AlertPage> {
                       foregroundColor: status.ink,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
                   onPressed: () {
-                    final text = '${s.t('safeText')}\n\n${s.t('adLine')} $kAppLink'.replaceAll('*', '');
+                    final text = '${s.t('safeText')}\n${s.t('safeSent')} $kAppLink'.replaceAll('*', '');
                     launchUrl(Uri.parse('sms:${app.store.familyNumbers.join(',')}?body=${Uri.encodeComponent(text)}'));
                   },
                   child: Text(s.t('tellFamily')),

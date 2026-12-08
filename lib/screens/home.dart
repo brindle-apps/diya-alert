@@ -206,7 +206,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 backgroundColor: const Color(0xFF1E6B45),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
               ),
-              onPressed: () => _send('${s.t('safeText')}\n\n${_statusSummary(states)}\n\n${_ad()}'),
+              onPressed: () => _send('${s.t('safeText')}\n${s.t('safeSent')} $kAppLink'),
               icon: const Icon(Icons.favorite_outline),
               label: Text(s.t('tellFamily')),
             ),

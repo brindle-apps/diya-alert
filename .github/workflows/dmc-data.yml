@@ -10,7 +10,7 @@ permissions:
 
 concurrency:
   group: dmc-data
-  cancel-in-progress: false
+  cancel-in-progress: true   # a stuck run must never block the next one
 
 jobs:
   update:
