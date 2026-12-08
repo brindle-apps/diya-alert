@@ -209,7 +209,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ListTile(
             title: Text(s.t('howTo'), style: const TextStyle(fontWeight: FontWeight.w600)),
             trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WalkthroughScreen())),
+            onTap: () => showWalkthrough(context),
           ),
           ListTile(
             title: Text(s.t('privacyPolicy'), style: const TextStyle(fontWeight: FontWeight.w600)),

@@ -95,7 +95,8 @@ class TrendLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     final r = rate;
     if (r == null) return const SizedBox.shrink();
-    final up = r > 0.02, down = r < -0.02;
+    // Below 0.05 the figure would read "0.0 m/hr", so call it steady.
+    final up = r >= 0.05, down = r < -0.02;
     final color = up ? const Color(0xFFA33A00) : const Color(0xFF1E6B45);
     final text = up
         ? '${app.s.t('rising')} ${r.toStringAsFixed(1)} m/hr'

@@ -2,16 +2,22 @@ import 'package:flutter/material.dart';
 
 import '../app_state.dart';
 
-/// Short introduction. Shown once on first run, and again from Settings.
-class WalkthroughScreen extends StatefulWidget {
-  final bool firstRun;
-  const WalkthroughScreen({super.key, this.firstRun = false});
+/// Short pop-up introduction. Shown once on first run, and again from the
+/// help icon on the home screen or from Settings.
+Future<void> showWalkthrough(BuildContext context) => showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const _WalkthroughDialog(),
+    );
+
+class _WalkthroughDialog extends StatefulWidget {
+  const _WalkthroughDialog();
 
   @override
-  State<WalkthroughScreen> createState() => _WalkthroughScreenState();
+  State<_WalkthroughDialog> createState() => _WalkthroughDialogState();
 }
 
-class _WalkthroughScreenState extends State<WalkthroughScreen> {
+class _WalkthroughDialogState extends State<_WalkthroughDialog> {
   static const _icons = [
     Icons.add_location_alt_outlined,
     Icons.water,
@@ -28,26 +34,18 @@ class _WalkthroughScreenState extends State<WalkthroughScreen> {
     super.dispose();
   }
 
-  Future<void> _finish() async {
-    if (widget.firstRun) {
-      await app.store.setWalkthroughSeen();
-      app.changed();
-    } else {
-      Navigator.of(context).pop();
-    }
-  }
+  void _finish() => Navigator.of(context).pop();
 
   @override
   Widget build(BuildContext context) {
     final s = app.s;
     final last = _page == _icons.length - 1;
-    return Scaffold(
-      body: SafeArea(
+    return Dialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
+      child: SizedBox(
+        height: 460,
         child: Column(children: [
-          Align(
-            alignment: Alignment.centerRight,
-            child: TextButton(onPressed: _finish, child: Text(s.t('wSkip'))),
-          ),
+          const SizedBox(height: 8),
           Expanded(
             child: PageView.builder(
               controller: _pages,
@@ -55,13 +53,13 @@ class _WalkthroughScreenState extends State<WalkthroughScreen> {
               onPageChanged: (i) => setState(() => _page = i),
               itemBuilder: (context, i) => Center(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(horizontal: 32),
+                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
                   child: Column(children: [
-                    Icon(_icons[i], size: 96, color: Palette.blue),
+                    Icon(_icons[i], size: 72, color: Palette.blue),
                     const SizedBox(height: 28),
                     Text(s.t('w${i + 1}t'),
                         textAlign: TextAlign.center,
-                        style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: Palette.text)),
+                        style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w700, color: Palette.text)),
                     const SizedBox(height: 14),
                     Text(s.t('w${i + 1}b'),
                         textAlign: TextAlign.center,
@@ -81,14 +79,17 @@ class _WalkthroughScreenState extends State<WalkthroughScreen> {
               ),
           ]),
           Padding(
-            padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
-            child: FilledButton(
-              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-              onPressed: last
-                  ? _finish
-                  : () => _pages.nextPage(duration: const Duration(milliseconds: 250), curve: Curves.easeOut),
-              child: Text(s.t(last ? 'wStart' : 'wNext')),
-            ),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+            child: Row(children: [
+              TextButton(onPressed: _finish, child: Text(s.t('wSkip'))),
+              const Spacer(),
+              FilledButton(
+                onPressed: last
+                    ? _finish
+                    : () => _pages.nextPage(duration: const Duration(milliseconds: 250), curve: Curves.easeOut),
+                child: Text(s.t(last ? 'wStart' : 'wNext')),
+              ),
+            ]),
           ),
         ]),
       ),

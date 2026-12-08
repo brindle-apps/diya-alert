@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../app_state.dart';
@@ -15,6 +16,7 @@ import 'safety.dart';
 import 'warnings.dart';
 import 'settings.dart';
 import 'setup.dart';
+import 'walkthrough.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -70,23 +72,27 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
+  /// "I am safe" message: choose WhatsApp or SMS.
   Future<void> _send(String text) async {
-    final s = app.s;
     final nums = app.store.familyNumbers;
-    final all = _states ?? const <StationState>[];
-    Widget icon(String label, IconData ic, Color bg, VoidCallback onTap) => Semantics(
+    Widget choice(String label, Widget glyph, Color bg, VoidCallback onTap) => Semantics(
           button: true,
           label: label,
-          child: InkResponse(
-            onTap: onTap,
-            radius: 48,
-            child: Container(
-              width: 72,
-              height: 72,
-              decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
-              child: Icon(ic, color: Colors.white, size: 36),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            InkResponse(
+              onTap: onTap,
+              radius: 48,
+              child: Container(
+                width: 72,
+                height: 72,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
+                child: glyph,
+              ),
             ),
-          ),
+            const SizedBox(height: 8),
+            ExcludeSemantics(child: Text(label, style: const TextStyle(fontWeight: FontWeight.w600))),
+          ]),
         );
     await showModalBottomSheet<void>(
       context: context,
@@ -95,19 +101,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
           child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-            icon('WhatsApp', Icons.chat, const Color(0xFF25D366), () {
+            choice('WhatsApp', const FaIcon(FontAwesomeIcons.whatsapp, color: Colors.white, size: 40),
+                const Color(0xFF25D366), () {
               Navigator.pop(ctx);
               launchUrl(Uri.parse('https://wa.me/?text=${Uri.encodeComponent(text)}'),
                   mode: LaunchMode.externalApplication);
             }),
-            icon('SMS', Icons.sms, const Color(0xFF1D5FD1), () {
+            choice('SMS', const Icon(Icons.sms, color: Colors.white, size: 36), const Color(0xFF1D5FD1), () {
               Navigator.pop(ctx);
               final plain = text.replaceAll('*', '');
               launchUrl(Uri.parse('sms:${nums.join(',')}?body=${Uri.encodeComponent(plain)}'));
-            }),
-            icon(s.t('shareStatus'), Icons.image_outlined, const Color(0xFF5B6672), () {
-              Navigator.pop(ctx);
-              if (all.isNotEmpty) ShareCard.share(all, s, text.replaceAll('*', ''));
             }),
           ]),
         ),
@@ -184,9 +187,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 ? _banner(Icons.check, s.t('allSafe'), FloodStatus.normal.chip, FloodStatus.normal.ink)
                 : _banner(Icons.warning_amber_rounded, _alertLines(states), worst.chip, worst.ink),
             Padding(
-              padding: const EdgeInsets.fromLTRB(4, 14, 4, 10),
-              child: Text(s.f('watchingN', {'n': '${states.length}'}),
-                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Palette.muted)),
+              padding: const EdgeInsets.fromLTRB(4, 6, 0, 2),
+              child: Row(children: [
+                Expanded(
+                  child: Text(s.f('watchingN', {'n': '${states.length}'}),
+                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Palette.muted)),
+                ),
+                IconButton(
+                  tooltip: s.t('howTo'),
+                  icon: const Icon(Icons.help_outline, color: Palette.blue),
+                  onPressed: () => showWalkthrough(context),
+                ),
+              ]),
             ),
             for (final st in states) _card(st),
             const SizedBox(height: 4),
@@ -216,7 +228,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 minimumSize: const Size.fromHeight(52),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
               ),
-              onPressed: () => _send('${_statusSummary(states)}\n\n${_ad()}'),
+              // Shares the river status picture and text straight away.
+              onPressed: () => ShareCard.share(states, s, '${_statusSummary(states)}\n\n${_ad()}'),
               icon: const Icon(Icons.share_outlined),
               label: Text(s.t('shareStatus')),
             ),
