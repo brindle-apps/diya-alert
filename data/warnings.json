@@ -1,6 +1,20 @@
 {
- "updated": "2026-12-08T12:32:51.665108+05:30",
+ "updated": "2026-12-08T16:12:21.222602+05:30",
  "items": [
+  {
+   "title": "Flood Warning for Mundeni Aru (Extended)",
+   "date": "2026-12-08",
+   "time": "15:00",
+   "pdf": "https://www.dmc.gov.lk/images/dmcreports/Flood_Warning__for_Mundeni_Aru_-_No_02_-_(Extended_warning)_2026__1796723660.pdf",
+   "level": "amber"
+  },
+  {
+   "title": "Flood Warning for Malwathu Oya Basin",
+   "date": "2026-12-08",
+   "time": "14:30",
+   "pdf": "https://www.dmc.gov.lk/images/dmcreports/Flood_warning_for_Malwathu_Oya_Basin_-_NO_01_(2026__1796720995.pdf",
+   "level": "amber"
+  },
   {
    "title": "Flood Warning Deduru Oya - RED Alert",
    "date": "2026-12-08",
@@ -13,13 +27,6 @@
    "date": "2026-12-08",
    "time": "07:30",
    "pdf": "https://www.dmc.gov.lk/images/dmcreports/Flood_Warning__for_Kala_Oya_Basin_-_No_01_-_2026__1796697273.pdf",
-   "level": "amber"
-  },
-  {
-   "title": "Flood Warning for Deduru Oya - 01",
-   "date": "2026-12-07",
-   "time": "19:00",
-   "pdf": "https://www.dmc.gov.lk/images/dmcreports/Deduru_Oya_Flood_Warning_-_NO_01_(2026__1796652083.pdf",
    "level": "amber"
   }
  ]
