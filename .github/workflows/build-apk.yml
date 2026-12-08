@@ -2,6 +2,11 @@ name: Build Android app
 
 on:
   workflow_dispatch:
+    inputs:
+      send_to_testers:
+        description: Also upload to Google Play closed testing
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -78,3 +83,15 @@ jobs:
             --title "Flood Alert v${V}" \
             --notes "Build v${V}, built $(date -u +%Y-%m-%d\ %H:%M) UTC from commit ${GITHUB_SHA::7}. Not an official DMC app." \
             --latest
+
+      - name: Send to Play closed testing
+        if: inputs.send_to_testers
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          PLAY_STATUS: ${{ vars.PLAY_STATUS }}
+        run: |
+          V=${{ steps.ver.outputs.name }}
+          test -n "$PLAY_SERVICE_ACCOUNT_JSON" || { echo "::error::The PLAY_SERVICE_ACCOUNT_JSON secret is not set"; exit 1; }
+          python3 -m venv "$RUNNER_TEMP/play"
+          "$RUNNER_TEMP/play/bin/pip" install -q google-api-python-client google-auth
+          "$RUNNER_TEMP/play/bin/python" scripts/play_upload.py "diya-alert-v${V}.aab" "${GITHUB_RUN_NUMBER} (${V})"
