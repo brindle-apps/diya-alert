@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/painting.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -89,7 +90,23 @@ class ShareCard {
     _tp(s.t('appName') + ' · Sri Lanka', 32, const Color(0xFF5B6672), bold: true, maxW: _w - 80)
         .paint(c, Offset(40, h - 80));
     final img = await rec.endRecording().toImage(_w.toInt(), h.toInt());
-    final bytes = await img.toByteData(format: ui.ImageByteFormat.png);
-    return bytes!.buffer.asUint8List();
+    final bytes = await _stablePng(img);
+    img.dispose();
+    return bytes;
+  }
+
+  /// Some Android phones hand back a half-drawn, scrambled picture on the first
+  /// read (flutter/flutter#196627). Read until two reads in a row match.
+  static Future<Uint8List> _stablePng(ui.Image img) async {
+    Future<Uint8List> read() async =>
+        (await img.toByteData(format: ui.ImageByteFormat.png))!.buffer.asUint8List();
+    var last = await read();
+    for (var i = 0; i < 5; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      final next = await read();
+      if (listEquals(last, next)) return next;
+      last = next;
+    }
+    return last;
   }
 }
