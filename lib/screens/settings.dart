@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../app_state.dart';
+import '../config.dart';
 import '../data/store.dart';
 import '../models/station.dart';
 import '../services/notifications.dart';
@@ -201,6 +203,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ]),
               ]),
             ),
+        ]),
+        _group([
+          ListTile(
+            title: Text(s.t('privacyPolicy'), style: const TextStyle(fontWeight: FontWeight.w600)),
+            trailing: const Icon(Icons.open_in_new, size: 20),
+            onTap: () => launchUrl(Uri.parse(kPrivacyUrl), mode: LaunchMode.externalApplication),
+          ),
+          ListTile(
+            title: Text(s.t('dataSource'), style: const TextStyle(fontWeight: FontWeight.w600)),
+            subtitle: const Text('Disaster Management Centre (dmc.gov.lk)'),
+            trailing: const Icon(Icons.open_in_new, size: 20),
+            onTap: () => launchUrl(Uri.parse(kDmcUrl), mode: LaunchMode.externalApplication),
+          ),
         ]),
         Padding(
           padding: const EdgeInsets.only(top: 4, bottom: 4),
