@@ -1,6 +1,13 @@
 {
- "updated": "2026-12-08T19:49:19.708072+05:30",
+ "updated": "2026-12-08T20:39:39.541801+05:30",
  "items": [
+  {
+   "title": "Flood Warning for Amban Ganga Sub Basin - RED",
+   "date": "2026-12-08",
+   "time": "19:30",
+   "pdf": "https://www.dmc.gov.lk/images/dmcreports/Flood_Warning_for_Amban_Ganga_Sub_basin_in_Mahaweli_River_Basin_-_No_02_2026__1796742430.pdf",
+   "level": "red"
+  },
   {
    "title": "Flood Warning for Kala Oya Basin - 02",
    "date": "2026-12-08",
@@ -42,13 +49,6 @@
    "time": "14:30",
    "pdf": "https://www.dmc.gov.lk/images/dmcreports/Flood_warning_for_Malwathu_Oya_Basin_-_NO_01_(2026__1796720995.pdf",
    "level": "amber"
-  },
-  {
-   "title": "Flood Warning Deduru Oya - RED Alert",
-   "date": "2026-12-08",
-   "time": "12:00",
-   "pdf": "https://www.dmc.gov.lk/images/dmcreports/Deduru_Oya_Flood_Warning_-_NO_02_(2026__1796713368.pdf",
-   "level": "red"
   }
  ]
 }
