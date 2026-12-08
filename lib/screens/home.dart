@@ -29,6 +29,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   List<StationState>? _states;
   String? _error;
   Timer? _timer;
+  bool _tourDue = !app.store.walkthroughSeen;
+
+  // Things the guided tour points at.
+  final _bannerKey = GlobalKey();
+  final _cardKey = GlobalKey();
+  final _editKey = GlobalKey();
+  final _helpKey = GlobalKey();
+  final _shareKey = GlobalKey();
+  final _navKey = GlobalKey();
 
   @override
   void initState() {
@@ -59,6 +68,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         _states = states;
         _error = null;
       });
+      _maybeStartTour(states);
     } catch (e) {
       if (mounted) setState(() => _error = '$e'.replaceFirst('Exception: ', ''));
     }
@@ -72,8 +82,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
-  /// "I am safe" message: choose WhatsApp or SMS.
-  Future<void> _send(String text) async {
+  /// WhatsApp and SMS buttons for a prepared message. The person still presses send.
+  Widget _messageButtons(BuildContext sheet, String text) {
     final nums = app.store.familyNumbers;
     Widget choice(String label, Widget glyph, Color bg, VoidCallback onTap) => Semantics(
           button: true,
@@ -94,27 +104,116 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             ExcludeSemantics(child: Text(label, style: const TextStyle(fontWeight: FontWeight.w600))),
           ]),
         );
-    await showModalBottomSheet<void>(
+    return Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+      choice('WhatsApp', const FaIcon(FontAwesomeIcons.whatsapp, color: Colors.white, size: 40),
+          const Color(0xFF25D366), () {
+        Navigator.pop(sheet);
+        launchUrl(Uri.parse('https://wa.me/?text=${Uri.encodeComponent(text)}'), mode: LaunchMode.externalApplication);
+      }),
+      choice('SMS', const Icon(Icons.sms, color: Colors.white, size: 36), const Color(0xFF1D5FD1), () {
+        Navigator.pop(sheet);
+        final plain = text.replaceAll('*', '');
+        launchUrl(Uri.parse('sms:${nums.join(',')}?body=${Uri.encodeComponent(plain)}'));
+      }),
+    ]);
+  }
+
+  /// "I am safe" message: choose WhatsApp or SMS.
+  Future<void> _send(String text) => showModalBottomSheet<void>(
+        context: context,
+        showDragHandle: true,
+        builder: (ctx) => SafeArea(
+          child: Padding(padding: const EdgeInsets.fromLTRB(20, 4, 20, 24), child: _messageButtons(ctx, text)),
+        ),
+      );
+
+  /// Call the DMC or an ambulance, or ask family for help.
+  Future<void> _getHelp() {
+    final s = app.s;
+    Widget call(String label, String number) => Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: FilledButton.icon(
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(56),
+              backgroundColor: const Color(0xFFB3261E),
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => launchUrl(Uri.parse('tel:$number')),
+            icon: const Icon(Icons.call),
+            label: Text(label, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+          ),
+        );
+    return showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
+      isScrollControlled: true,
       builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-          child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-            choice('WhatsApp', const FaIcon(FontAwesomeIcons.whatsapp, color: Colors.white, size: 40),
-                const Color(0xFF25D366), () {
-              Navigator.pop(ctx);
-              launchUrl(Uri.parse('https://wa.me/?text=${Uri.encodeComponent(text)}'),
-                  mode: LaunchMode.externalApplication);
-            }),
-            choice('SMS', const Icon(Icons.sms, color: Colors.white, size: 36), const Color(0xFF1D5FD1), () {
-              Navigator.pop(ctx);
-              final plain = text.replaceAll('*', '');
-              launchUrl(Uri.parse('sms:${nums.join(',')}?body=${Uri.encodeComponent(plain)}'));
-            }),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+            Text(s.t('getHelp'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 14),
+            call(s.t('call117'), '117'),
+            call(s.t('call1990'), '1990'),
+            const SizedBox(height: 6),
+            Text(s.t('msgFamily'), style: const TextStyle(color: Palette.muted)),
+            const SizedBox(height: 12),
+            _messageButtons(ctx, '${s.t('helpText')}\n${s.t('safeSent')} $kAppLink'),
           ]),
         ),
       ),
+    );
+  }
+
+  /// Start the tour once, but never over a flood or over another screen.
+  void _maybeStartTour(List<StationState> states) {
+    if (!_tourDue || states.isEmpty) return;
+    if (states.any((e) => e.status.rank >= FloodStatus.minor.rank)) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_tourDue || !(ModalRoute.of(context)?.isCurrent ?? false)) return;
+      _tourDue = false;
+      _startTour();
+    });
+  }
+
+  Future<void> _startTour() async {
+    final s = app.s;
+    final steps = [
+      TourStep(_bannerKey, s.t('t1t'), s.t('t1b')),
+      TourStep(_cardKey, s.t('t2t'), s.t('t2b')),
+      TourStep(_editKey, s.t('t3t'), s.t('t3b')),
+      TourStep(_helpKey, s.t('t4t'), s.t('t4b')),
+      TourStep(_shareKey, s.t('t5t'), s.t('t5b')),
+      TourStep(_navKey, s.t('t6t'), s.t('t6b')),
+    ].where((step) => step.target.currentContext != null).toList();
+    await showTour(context, steps);
+    await app.store.setWalkthroughSeen();
+  }
+
+  Future<void> _openSettings() async {
+    final next = await Navigator.of(context).push<String>(MaterialPageRoute(builder: (_) => const SettingsScreen()));
+    if (!mounted) return;
+    if (next == 'tour') _startTour();
+    _refresh();
+  }
+
+  Widget _bottomBar() {
+    final s = app.s;
+    return NavigationBar(
+      key: _navKey,
+      backgroundColor: Colors.white,
+      selectedIndex: 0,
+      onDestinationSelected: (i) {
+        if (i == 1) Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WarningsScreen()));
+        if (i == 2) Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SafetyScreen()));
+        if (i == 3) _openSettings();
+      },
+      destinations: [
+        NavigationDestination(icon: const Icon(Icons.home_outlined), label: s.t('navHome')),
+        NavigationDestination(icon: const Icon(Icons.campaign_outlined), label: s.t('navWarnings')),
+        NavigationDestination(icon: const Icon(Icons.health_and_safety_outlined), label: s.t('navSafety')),
+        NavigationDestination(icon: const Icon(Icons.settings_outlined), label: s.t('navSettings')),
+      ],
     );
   }
 
@@ -148,33 +247,20 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               child: Chip(label: Text(s.t('demo')), visualDensity: VisualDensity.compact),
             ),
           IconButton(
-            tooltip: s.t('addRiver'),
-            icon: const Icon(Icons.add_location_alt_outlined),
-            onPressed: _changeRivers,
-          ),
-          IconButton(
-            tooltip: s.t('warnings'),
-            icon: const Icon(Icons.campaign_outlined),
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WarningsScreen())),
-          ),
-          IconButton(
-            tooltip: s.t('safety'),
-            icon: const Icon(Icons.health_and_safety_outlined),
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SafetyScreen())),
-          ),
-          IconButton(
-            tooltip: s.t('settings'),
-            icon: const Icon(Icons.settings_outlined),
-            onPressed: () async {
-              await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsScreen()));
-              _refresh();
-            },
+            tooltip: s.t('howTo'),
+            icon: const Icon(Icons.help_outline, color: Palette.blue),
+            onPressed: _states == null ? null : _startTour,
           ),
         ],
       ),
+      bottomNavigationBar: _bottomBar(),
       body: RefreshIndicator(
         onRefresh: _refresh,
-        child: ListView(padding: const EdgeInsets.fromLTRB(20, 4, 20, 24), children: [
+        // Not a lazy list: the tour needs every control to exist.
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           if (_error != null) _banner(Icons.cloud_off, _error!, const Color(0xFFFDE2E2), const Color(0xFFA31818)),
           if (states == null && _error == null)
             const Padding(padding: EdgeInsets.all(48), child: Center(child: CircularProgressIndicator())),
@@ -183,47 +269,56 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               _banner(Icons.schedule, s.f('staleWarn', {'t': _fmtTime(at)}), const Color(0xFFFFF1C7), const Color(0xFF6B4A00)),
               const SizedBox(height: 10),
             ],
-            worst == FloodStatus.normal
-                ? _banner(Icons.check, s.t('allSafe'), FloodStatus.normal.chip, FloodStatus.normal.ink)
-                : _banner(Icons.warning_amber_rounded, _alertLines(states), worst.chip, worst.ink),
+            KeyedSubtree(
+              key: _bannerKey,
+              child: worst == FloodStatus.normal
+                  ? _banner(Icons.check, s.t('allSafe'), FloodStatus.normal.chip, FloodStatus.normal.ink)
+                  : _banner(Icons.warning_amber_rounded, _alertLines(states), worst.chip, worst.ink),
+            ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(4, 6, 0, 2),
+              padding: const EdgeInsets.fromLTRB(4, 10, 0, 10),
               child: Row(children: [
                 Expanded(
                   child: Text(s.f('watchingN', {'n': '${states.length}'}),
-                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Palette.muted)),
+                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Palette.muted)),
                 ),
-                IconButton(
-                  tooltip: s.t('howTo'),
-                  icon: const Icon(Icons.help_outline, color: Palette.blue),
-                  onPressed: () => showWalkthrough(context),
-                ),
+                OutlinedButton(key: _editKey, onPressed: _changeRivers, child: Text(s.t('edit'))),
               ]),
             ),
-            for (final st in states) _card(st),
+            for (var i = 0; i < states.length; i++)
+              i == 0 ? KeyedSubtree(key: _cardKey, child: _card(states[i])) : _card(states[i]),
             const SizedBox(height: 4),
+            // Help and "I am safe" appear once any watched river reaches Minor flood.
+            if (worst.rank >= FloodStatus.minor.rank) ...[
+              Column(key: _helpKey, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(60),
+                    backgroundColor: const Color(0xFFB3261E),
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  ),
+                  onPressed: _getHelp,
+                  icon: const Icon(Icons.sos),
+                  label: Text(s.t('needHelp'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                ),
+                const SizedBox(height: 10),
+                FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(52),
+                    backgroundColor: const Color(0xFF1E6B45),
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  ),
+                  onPressed: () => _send('${s.t('safeText')}\n${s.t('safeSent')} $kAppLink'),
+                  icon: const Icon(Icons.favorite_outline),
+                  label: Text(s.t('tellFamily')),
+                ),
+              ]),
+              const SizedBox(height: 10),
+            ],
             OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size.fromHeight(52),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-              ),
-              onPressed: _changeRivers,
-              icon: const Icon(Icons.add_location_alt_outlined),
-              label: Text(s.t('addRiver')),
-            ),
-            const SizedBox(height: 10),
-            FilledButton.icon(
-              style: FilledButton.styleFrom(
-                minimumSize: const Size.fromHeight(52),
-                backgroundColor: const Color(0xFF1E6B45),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-              ),
-              onPressed: () => _send('${s.t('safeText')}\n${s.t('safeSent')} $kAppLink'),
-              icon: const Icon(Icons.favorite_outline),
-              label: Text(s.t('tellFamily')),
-            ),
-            const SizedBox(height: 10),
-            OutlinedButton.icon(
+              key: _shareKey,
               style: OutlinedButton.styleFrom(
                 minimumSize: const Size.fromHeight(52),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
@@ -234,7 +329,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               label: Text(s.t('shareStatus')),
             ),
           ],
-        ]),
+          ]),
+        ),
       ),
     );
   }
@@ -293,7 +389,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       final alert = station.levelFor(FloodStatus.alert);
       detail = alert == null
           ? s.action(status)
-          : '${s.f('belowAlertFmt', {'n': (alert.value - level).toStringAsFixed(2)})} · ${s.t('updated')} ${ago(st.latest!.time)}';
+          : s.f('belowAlertFmt', {'n': (alert.value - level).toStringAsFixed(2)});
     } else {
       final hrs = st.hoursToNext();
       final next = station.nextAbove(level);
@@ -323,7 +419,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(station.river, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-                    Text(station.place, style: const TextStyle(fontSize: 13, color: Palette.muted)),
+                    Text(
+                        st.latest == null ? station.place : '${station.place} · ${s.t('updated')} ${ago(st.latest!.time)}',
+                        style: const TextStyle(fontSize: 13, color: Palette.muted)),
                   ]),
                 ),
                 if (level != null) StatusChip(status),

@@ -4,7 +4,6 @@ import '../app_state.dart';
 import '../models/station.dart';
 import '../services/monitor.dart';
 import '../services/notifications.dart';
-import 'walkthrough.dart';
 
 class SetupScreen extends StatefulWidget {
   final bool firstRun;
@@ -26,13 +25,6 @@ class _SetupScreenState extends State<SetupScreen> {
   void initState() {
     super.initState();
     _load();
-    if (widget.firstRun && !app.store.walkthroughSeen) {
-      WidgetsBinding.instance.addPostFrameCallback((_) async {
-        if (!mounted) return;
-        await showWalkthrough(context);
-        await app.store.setWalkthroughSeen();
-      });
-    }
   }
 
   Future<void> _load() async {

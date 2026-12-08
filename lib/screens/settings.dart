@@ -7,7 +7,6 @@ import '../data/store.dart';
 import '../models/station.dart';
 import '../services/notifications.dart';
 import 'setup.dart';
-import 'walkthrough.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -209,7 +208,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ListTile(
             title: Text(s.t('howTo'), style: const TextStyle(fontWeight: FontWeight.w600)),
             trailing: const Icon(Icons.chevron_right),
-            onTap: () => showWalkthrough(context),
+            onTap: () => Navigator.of(context).pop('tour'),
           ),
           ListTile(
             title: Text(s.t('privacyPolicy'), style: const TextStyle(fontWeight: FontWeight.w600)),
