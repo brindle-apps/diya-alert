@@ -182,7 +182,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             ],
             worst == FloodStatus.normal
                 ? _banner(Icons.check, s.t('allSafe'), FloodStatus.normal.chip, FloodStatus.normal.ink)
-                : _banner(Icons.warning_amber_rounded, s.t('notSafe'), worst.chip, worst.ink),
+                : _banner(Icons.warning_amber_rounded, _alertLines(states), worst.chip, worst.ink),
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 14, 4, 10),
               child: Text(s.f('watchingN', {'n': '${states.length}'}),
@@ -244,6 +244,17 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       if (l != null && (newest == null || l.isAfter(newest))) newest = l;
     }
     return newest;
+  }
+
+  /// One line for each river at Alert level or higher, most serious first.
+  String _alertLines(List<StationState> states) {
+    final s = app.s;
+    final raised = states.where((e) => e.status != FloodStatus.normal).toList()
+      ..sort((a, b) => b.status.rank.compareTo(a.status.rank));
+    return raised
+        .map((e) => s.f('riverAtLevel',
+            {'river': e.station.river, 'place': e.station.place, 'status': s.status(e.status)}))
+        .join('\n');
   }
 
   Widget _banner(IconData icon, String text, Color bg, Color fg) => Container(
