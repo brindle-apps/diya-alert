@@ -1,6 +1,13 @@
 {
- "updated": "2026-12-08T17:17:59.075667+05:30",
+ "updated": "2026-12-08T18:08:24.265176+05:30",
  "items": [
+  {
+   "title": "Flood Warning for Yan Oya",
+   "date": "2026-12-08",
+   "time": "17:30",
+   "pdf": "https://www.dmc.gov.lk/images/dmcreports/Flood_warning_for_Yan_Oya_Basin_-_No_01_-_2026__1796733380.pdf",
+   "level": "amber"
+  },
   {
    "title": "Flood Warning for Mahaweli River - RED",
    "date": "2026-12-08",
