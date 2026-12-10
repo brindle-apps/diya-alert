@@ -34,7 +34,7 @@ class OfficialWarning {
 }
 
 class WarningsApi {
-  static const url = 'https://raw.githubusercontent.com/brindle-apps/flood-data/main/data/warnings.json';
+  static const url = 'https://raw.githubusercontent.com/brindle-apps/diya-alert/main/data/warnings.json';
   static const _kCache = 'warnings_cache';
 
   /// Newest first. Falls back to the copy saved on the phone when offline.

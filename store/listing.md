@@ -21,6 +21,6 @@ Important: Flood Alert Sri Lanka is not an official app of the Disaster Manageme
 
 No account, no ads, no tracking.
 
-**Privacy policy URL:** https://dilshana-dasthakeer.github.io/diya-alert/  (after enabling GitHub Pages: Settings > Pages > main /docs)
+**Privacy policy URL:** https://brindle-apps.github.io/diya-alert/  (after enabling GitHub Pages: Settings > Pages > main /docs)
 **Data safety answers:** collects no data; shares no data; no data encryption in transit issue (HTTPS); users cannot request deletion because nothing is collected.
 **Permissions to explain:** Notifications (flood warnings), Vibrate, Internet, Run at boot (keep checking after restart), Wake lock (background check).

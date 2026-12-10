@@ -14,7 +14,7 @@ import '../models/station.dart';
 /// IMPORTANT: this URL only works while the repository is public (or if you host the JSON
 /// elsewhere, e.g. GitHub Pages). Change [dataUrl] to wherever you publish it.
 class DmcApi {
-  static const dataUrl = 'https://raw.githubusercontent.com/brindle-apps/flood-data/main/data/latest.json';
+  static const dataUrl = 'https://raw.githubusercontent.com/brindle-apps/diya-alert/main/data/latest.json';
   static const timeout = Duration(seconds: 20);
 
   final http.Client _client;

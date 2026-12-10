@@ -43,7 +43,7 @@ ROW = re.compile(
 )
 
 
-UA = "Mozilla/5.0 (compatible; diya-alert/0.1; +https://github.com/dilshana-dasthakeer/diya-alert)"
+UA = "Mozilla/5.0 (compatible; diya-alert/0.1; +https://github.com/brindle-apps/diya-alert)"
 
 
 def http_get(url: str) -> bytes:

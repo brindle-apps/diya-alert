@@ -32,7 +32,7 @@ To fill `data/latest.json` for the first time, open the repo's **Actions** tab, 
 You need Flutter 3.27 or newer.
 
 ```bash
-git clone https://github.com/dilshana-dasthakeer/diya-alert.git
+git clone https://github.com/brindle-apps/diya-alert.git
 cd diya-alert
 flutter create . --platforms=android,ios --project-name diya_alert   # adds the platform folders; keeps the files already here
 flutter pub get
