@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../app_state.dart';
 import '../models/station.dart';
+import '../services/location.dart';
 import '../services/monitor.dart';
+import '../services/nearby.dart';
 import '../services/notifications.dart';
 
 class SetupScreen extends StatefulWidget {
@@ -21,10 +23,74 @@ class _SetupScreenState extends State<SetupScreen> {
   final Set<String> _picked = {...app.store.watched};
   bool _saving = false;
 
+  // "Find gauges near me": the position is used once and never kept.
+  List<NearbyGauge>? _nearby;
+  String? _nearMsg; // string key explaining why there is no list
+  bool _nearNeedsSettings = false;
+  bool _locating = false;
+
   @override
   void initState() {
     super.initState();
     _load();
+  }
+
+  Future<void> _findNearby() async {
+    final all = _all;
+    if (all == null) return;
+    setState(() {
+      _locating = true;
+      _nearMsg = null;
+      _nearNeedsSettings = false;
+    });
+    final r = await findMe();
+    if (!mounted) return;
+    setState(() {
+      _locating = false;
+      switch (r.outcome) {
+        case LocationOutcome.ok:
+          _nearby = nearestGauges(r.lat!, r.lon!, all);
+          _nearMsg = _nearby!.isEmpty ? 'noneNear' : null;
+        case LocationOutcome.serviceOff:
+          _nearby = null;
+          _nearMsg = 'locOff';
+        case LocationOutcome.denied:
+          _nearby = null;
+          _nearMsg = 'locDenied';
+        case LocationOutcome.deniedForever:
+          _nearby = null;
+          _nearMsg = 'locDeniedForever';
+          _nearNeedsSettings = true;
+        case LocationOutcome.failed:
+          _nearby = null;
+          _nearMsg = 'locFailed';
+      }
+    });
+  }
+
+  /// Results of "Find gauges near me", shown at the top of the scrolling list.
+  List<Widget> _nearSection() {
+    final s = app.s;
+    final list = _nearby;
+    return [
+      if (_nearMsg != null)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(s.t(_nearMsg!), style: const TextStyle(fontSize: 14, height: 1.4, color: Palette.text)),
+            if (_nearNeedsSettings)
+              TextButton(onPressed: openPhoneSettings, child: Text(s.t('openSettings'))),
+          ]),
+        ),
+      if (list != null && list.isNotEmpty) ...[
+        Text(s.t('nearYou'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+        const SizedBox(height: 2),
+        Text(s.t('nearHint'), style: const TextStyle(fontSize: 13, height: 1.4, color: Palette.muted)),
+        const SizedBox(height: 10),
+        for (final n in list) _tile(n.station, km: n.km),
+        const Divider(height: 28),
+      ],
+    ];
   }
 
   Future<void> _load() async {
@@ -113,6 +179,20 @@ class _SetupScreenState extends State<SetupScreen> {
             else if (all == null)
               const Expanded(child: Center(child: CircularProgressIndicator()))
             else ...[
+              OutlinedButton.icon(
+                onPressed: _locating ? null : _findNearby,
+                icon: _locating
+                    ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.my_location),
+                label: Text(s.t('nearMe')),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(48),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(s.t('nearMeNote'), style: const TextStyle(fontSize: 12, color: Palette.muted)),
+              const SizedBox(height: 10),
               TextField(
                 decoration: InputDecoration(
                   hintText: s.t('searchHint'),
@@ -158,6 +238,7 @@ class _SetupScreenState extends State<SetupScreen> {
               const SizedBox(height: 10),
               Expanded(
                 child: ListView(children: [
+                  if (_query.isEmpty) ..._nearSection(),
                   for (final st in all.where((x) => _query.isEmpty
                       ? x.region == _region
                       : '${x.river} ${x.place}'.toLowerCase().contains(_query)))
@@ -194,8 +275,9 @@ class _SetupScreenState extends State<SetupScreen> {
     );
   }
 
-  Widget _tile(Station st) {
+  Widget _tile(Station st, {double? km}) {
     final on = _picked.contains(st.deviceKey);
+    final sub = app.s.f('gauge', {'p': st.place});
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Material(
@@ -209,7 +291,7 @@ class _SetupScreenState extends State<SetupScreen> {
           controlAffinity: ListTileControlAffinity.leading,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           title: Text(st.river, style: const TextStyle(fontWeight: FontWeight.w600)),
-          subtitle: Text(app.s.f('gauge', {'p': st.place})),
+          subtitle: Text(km == null ? sub : app.s.f('awayFmt', {'g': sub, 'd': formatDistance(km)})),
           onChanged: (v) => setState(() => v == true ? _picked.add(st.deviceKey) : _picked.remove(st.deviceKey)),
         ),
       ),

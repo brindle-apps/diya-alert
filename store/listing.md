@@ -22,5 +22,5 @@ Important: Flood Alert Sri Lanka is not an official app of the Disaster Manageme
 No account, no ads, no tracking.
 
 **Privacy policy URL:** https://brindle-apps.github.io/diya-alert/  (after enabling GitHub Pages: Settings > Pages > main /docs)
-**Data safety answers:** collects no data; shares no data; no data encryption in transit issue (HTTPS); users cannot request deletion because nothing is collected.
-**Permissions to explain:** Notifications (flood warnings), Vibrate, Internet, Run at boot (keep checking after restart), Wake lock (background check).
+**Data safety answers:** collects no data; shares no data; approximate location is used only on the phone, once, when the person taps "Find gauges near me", and is never sent off the device or stored (check the Play Console data safety form wording before submitting); no data encryption in transit issue (HTTPS); users cannot request deletion because nothing is collected.
+**Permissions to explain:** Approximate location (optional, only when "Find gauges near me" is tapped), Notifications (flood warnings), Vibrate, Internet, Run at boot (keep checking after restart), Wake lock (background check).
