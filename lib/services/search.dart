@@ -50,16 +50,81 @@ String riverCore(String river) => river
     .replaceAll(RegExp(r'\b(ganga|oya|river)\b'), '')
     .trim();
 
+/// Words that only mean "river" in English letters (Sinhala and Tamil spellings).
+/// They are optional in a search: "kalu gaga" finds Kalu Ganga.
+const Set<String> kRomanRiverWords = {
+  'ganga', 'gange', 'gaga', 'ganka', 'gangai', 'kangai', 'oya', 'oyaa', 'oiya',
+  'aru', 'aaru', 'ar', 'ela', 'river', 'ge',
+};
+
+/// English-letter spelling made forgiving, so the many ways people write the same
+/// Sinhala or Tamil name end up equal: Mahaweli / Mahaveli, Kithulgala / Kitulgala,
+/// Rathnapura / Ratnapura, Kaloo / Kalu, Wellawaya / Welavaya.
+String normRoman(String s) {
+  var t = s.toLowerCase().replaceAll(RegExp(r'[^a-z]'), '');
+  const swaps = [
+    ['kh', 'k'], ['gh', 'g'], ['bh', 'b'], ['dh', 'd'], ['th', 't'], ['ph', 'p'],
+    ['sh', 's'], ['w', 'v'], ['z', 's'], ['q', 'k'], ['x', 'ks'],
+    ['oo', 'u'], ['ee', 'i'], ['aa', 'a'], ['ii', 'i'], ['uu', 'u'], ['ou', 'u'],
+  ];
+  for (final p in swaps) {
+    t = t.replaceAll(p[0], p[1]);
+  }
+  // Doubled letters count once: Wellawaya == Welawaya.
+  return t.replaceAllMapped(RegExp(r'(.)\1+'), (m) => m[1]!);
+}
+
+/// The same with the vowels taken out, for the vowels people disagree on
+/// (Kelani / Kalani, Mahaweli / Mahawali).
+String _skeleton(String normalised) => normalised.replaceAll(RegExp(r'[aeiou]'), '');
+
+bool _hasScript(String s) => RegExp(r'[^\x00-\x7F]').hasMatch(s);
+
+String _stripJoiners(String s) => s.replaceAll('\u200d', '').replaceAll('\u200c', '');
+
 /// True when [query] (already trimmed and lower-cased) matches this gauge.
+///
+/// Understands English names, Sinhala and Tamil script, and Sinhala or Tamil written
+/// in English letters ("Singlish") with any reasonable spelling.
 bool gaugeMatches(String river, String place, String query) {
   if (query.isEmpty) return true;
-  if ('$river $place'.toLowerCase().contains(query)) return true;
+  final english = '$river $place'.toLowerCase();
+  if (english.contains(query)) return true;
+  return _hasScript(query)
+      ? _scriptMatches(river, place, _stripJoiners(query))
+      : _romanMatches(river, place, query);
+}
+
+bool _scriptMatches(String river, String place, String query) {
   final core = query
       .split(RegExp(r'\s+'))
       .where((w) => w.isNotEmpty && !kRiverWords.contains(w))
       .join('');
   if (core.isEmpty) return false;
   final names = kRiverAliases[riverCore(river)];
-  if (names != null && names.any((n) => n.startsWith(core))) return true;
-  return placeAliasMatches(place, query);
+  if (names != null && names.any((n) => _stripJoiners(n).startsWith(core))) return true;
+  return placeAliasMatches(place, core);
+}
+
+bool _romanMatches(String river, String place, String query) {
+  final tokens = query.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+  final target = normRoman('$river $place');
+  final targetSkeleton = _skeleton(target);
+
+  bool tokenMatches(String w) {
+    final n = normRoman(w);
+    if (n.isEmpty) return false;
+    if (target.contains(n)) return true;
+    final k = _skeleton(n);
+    return k.length >= 3 && targetSkeleton.contains(k);
+  }
+
+  final hasName = tokens.any((w) => !kRomanRiverWords.contains(w));
+  for (final w in tokens) {
+    if (tokenMatches(w)) continue;
+    // "Gaga", "oya" and the like are optional once a name has been typed.
+    if (hasName && kRomanRiverWords.contains(w)) continue;
+    return false;
+  }
+  return tokens.isNotEmpty;
 }
