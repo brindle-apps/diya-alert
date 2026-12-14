@@ -16,7 +16,7 @@ class SetupScreen extends StatefulWidget {
   State<SetupScreen> createState() => _SetupScreenState();
 }
 
-class _SetupScreenState extends State<SetupScreen> {
+class _SetupScreenState extends State<SetupScreen> with WidgetsBindingObserver {
   List<Station>? _all;
   String? _error;
   String? _region;
@@ -29,11 +29,29 @@ class _SetupScreenState extends State<SetupScreen> {
   String? _nearMsg; // string key explaining why there is no list
   bool _nearNeedsSettings = false;
   bool _locating = false;
+  bool _retryOnResume = false; // true while the person is in the phone's settings
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _load();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// Coming back from the phone's location or app settings: look again, so the
+  /// screen updates by itself and the person does not have to tap the button.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _retryOnResume) {
+      _retryOnResume = false;
+      if (mounted && !_locating) _findNearby();
+    }
   }
 
   Future<void> _findNearby() async {
@@ -94,6 +112,7 @@ class _SetupScreenState extends State<SetupScreen> {
       ),
     );
     if (go == true) {
+      _retryOnResume = true;
       await (serviceOff ? openLocationSettings() : openPhoneSettings());
     }
   }
