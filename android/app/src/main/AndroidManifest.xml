@@ -13,6 +13,7 @@
 
     <application
         android:label="Flood Alert"
+        android:allowBackup="false"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
