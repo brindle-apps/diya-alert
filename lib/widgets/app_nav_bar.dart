@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../app_state.dart';
 
-/// The bottom bar, identical on Home, Warnings, Safety and Settings.
+/// The bottom bar. One copy, owned by MainShell.
 /// [selected] is the tab for the current screen: 0 Home, 1 Warnings, 2 Safety, 3 Settings.
+/// The guided tour points at the bar through this key.
+final navBarKey = GlobalKey();
+
 class AppNavBar extends StatelessWidget {
   final int selected;
   final ValueChanged<int> onSelect;
@@ -33,16 +36,3 @@ class AppNavBar extends StatelessWidget {
     );
   }
 }
-
-/// Used by Warnings, Safety and Settings: back to Home, then ask Home to open [tab].
-void goToTab(BuildContext context, int tab) {
-  Navigator.of(context).popUntil((r) => r.isFirst);
-  tabRequest.value = tab == 0 ? null : tab;
-}
-
-/// A tab screen that appears with no slide, so the bar stays where it is.
-Route<T> instantRoute<T>(WidgetBuilder builder) => PageRouteBuilder<T>(
-      pageBuilder: (context, _, __) => builder(context),
-      transitionDuration: Duration.zero,
-      reverseTransitionDuration: Duration.zero,
-    );

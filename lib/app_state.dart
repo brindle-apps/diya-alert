@@ -23,9 +23,12 @@ class AppState extends ChangeNotifier {
 late AppState app;
 final navigatorKey = GlobalKey<NavigatorState>();
 
-/// Set by the bottom bar on Warnings, Safety and Settings: "go to this tab".
-/// Home listens, so the bar looks and behaves the same on all four screens.
-final ValueNotifier<int?> tabRequest = ValueNotifier<int?>(null);
+/// Which tab the main screen shows: 0 Home, 1 Warnings, 2 Safety, 3 Settings.
+/// The one bottom bar lives in MainShell and never moves; only the page above it changes.
+final ValueNotifier<int> currentTab = ValueNotifier<int>(0);
+
+/// Bumped when Settings asks for the guided tour; Home listens.
+final ValueNotifier<int> tourRequest = ValueNotifier<int>(0);
 
 class Palette {
   static const navy = Color(0xFF0F2A4A);

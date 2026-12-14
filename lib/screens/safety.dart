@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../app_state.dart';
-import '../widgets/app_nav_bar.dart';
 import '../widgets/common.dart';
 
 /// Emergency numbers (tap to call) and a short before / during / after checklist.
@@ -51,7 +50,6 @@ class SafetyScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(title: Text(s.t('safety'), style: const TextStyle(fontWeight: FontWeight.w700))),
-      bottomNavigationBar: AppNavBar(selected: 2, onSelect: (i) => goToTab(context, i)),
       body: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 24), children: [
         Text(s.t('contacts'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
         const SizedBox(height: 8),
