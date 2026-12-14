@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../app_state.dart';
+import '../l10n/place_names.dart';
 import '../config.dart';
 import '../models/station.dart';
 import '../widgets/common.dart';
@@ -65,7 +66,7 @@ class _AlertPageState extends State<AlertPage> {
                 decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(16), border: Border.all(color: Palette.line)),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('${st.station.river} · ${st.station.place}',
+                  Text('${st.station.riverL} · ${st.station.placeL}',
                       style: const TextStyle(color: Palette.muted, fontWeight: FontWeight.w600)),
                   const SizedBox(height: 4),
                   Wrap(spacing: 10, crossAxisAlignment: WrapCrossAlignment.center, children: [

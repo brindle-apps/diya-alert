@@ -7,6 +7,7 @@ import 'package:flutter/painting.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../l10n/strings.dart';
+import '../l10n/place_names.dart';
 import '../models/station.dart';
 
 /// Draws a picture of the user's rivers (level, status and a small trend line)
@@ -52,8 +53,8 @@ class ShareCard {
             ..style = PaintingStyle.stroke
             ..strokeWidth = st.status == FloodStatus.normal ? 2 : 5
             ..color = st.status == FloodStatus.normal ? const Color(0xFFD9E1EA) : st.status.strong);
-      _tp(st.station.river, 42, const Color(0xFF0F1B2A), bold: true, maxW: 560).paint(c, Offset(64, y + 28));
-      _tp(st.station.place, 30, const Color(0xFF5B6672), maxW: 560).paint(c, Offset(64, y + 82));
+      _tp(st.station.riverL, 42, const Color(0xFF0F1B2A), bold: true, maxW: 560).paint(c, Offset(64, y + 28));
+      _tp(st.station.placeL, 30, const Color(0xFF5B6672), maxW: 560).paint(c, Offset(64, y + 82));
       // status pill
       final pill = _tp(s.status(st.status), 30, st.status.ink, bold: true, maxW: 300);
       final pr = RRect.fromRectAndRadius(

@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../app_state.dart';
 import '../config.dart';
+import '../l10n/place_names.dart';
 import '../services/share_card.dart';
 import '../models/station.dart';
 import '../services/monitor.dart';
@@ -231,7 +232,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final s = app.s;
     final lines = [
       for (final st in states)
-        '${st.station.river} (${st.station.place}): ${s.status(st.status)}${st.level == null ? '' : ', ${fmtM(st.level!)}'}'
+        '${st.station.riverL} (${st.station.placeL}): ${s.status(st.status)}${st.level == null ? '' : ', ${fmtM(st.level!)}'}'
     ];
     return '${s.t('statusText')}\n${lines.join('\n')}';
   }
@@ -369,7 +370,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       ..sort((a, b) => b.status.rank.compareTo(a.status.rank));
     return raised
         .map((e) => s.f('riverAtLevel',
-            {'river': e.station.river, 'place': e.station.place, 'status': s.status(e.status)}))
+            {'river': e.station.riverL, 'place': e.station.placeL, 'status': s.status(e.status)}))
         .join('\n');
   }
 
@@ -425,9 +426,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(station.river, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                    Text(station.riverL, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
                     Text(
-                        st.latest == null ? station.place : '${station.place} · ${s.t('updated')} ${ago(st.latest!.time)}',
+                        st.latest == null ? station.placeL : '${station.placeL} · ${s.t('updated')} ${ago(st.latest!.time)}',
                         style: const TextStyle(fontSize: 13, color: Palette.muted)),
                   ]),
                 ),

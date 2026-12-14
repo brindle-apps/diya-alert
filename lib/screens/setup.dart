@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../app_state.dart';
+import '../l10n/place_names.dart';
 import '../models/station.dart';
 import '../services/location.dart';
 import '../services/monitor.dart';
@@ -263,7 +264,7 @@ class _SetupScreenState extends State<SetupScreen> with WidgetsBindingObserver {
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                   ),
                   items: [
-                    for (final r in _regions(all)) DropdownMenuItem(value: r, child: Text(prettyName(r))),
+                    for (final r in _regions(all)) DropdownMenuItem(value: r, child: Text(localRiver(prettyName(r), app.s.lang))),
                   ],
                   onChanged: (v) => setState(() => _region = v),
                 ),
@@ -274,7 +275,7 @@ class _SetupScreenState extends State<SetupScreen> with WidgetsBindingObserver {
                 Wrap(spacing: 8, runSpacing: 4, children: [
                   for (final st in all.where((x) => _picked.contains(x.deviceKey)))
                     InputChip(
-                      label: Text('${st.river} · ${st.place}'),
+                      label: Text('${st.riverL} · ${st.placeL}'),
                       onDeleted: () => setState(() => _picked.remove(st.deviceKey)),
                     ),
                 ]),
@@ -326,7 +327,7 @@ class _SetupScreenState extends State<SetupScreen> with WidgetsBindingObserver {
 
   Widget _tile(Station st, {double? km}) {
     final on = _picked.contains(st.deviceKey);
-    final sub = app.s.f('gauge', {'p': st.place});
+    final sub = app.s.f('gauge', {'p': st.placeL});
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Material(
@@ -339,7 +340,7 @@ class _SetupScreenState extends State<SetupScreen> with WidgetsBindingObserver {
           value: on,
           controlAffinity: ListTileControlAffinity.leading,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          title: Text(st.river, style: const TextStyle(fontWeight: FontWeight.w600)),
+          title: Text(st.riverL, style: const TextStyle(fontWeight: FontWeight.w600)),
           subtitle: Text(km == null ? sub : app.s.f('awayFmt', {'g': sub, 'd': formatDistance(km)})),
           onChanged: (v) => setState(() => v == true ? _picked.add(st.deviceKey) : _picked.remove(st.deviceKey)),
         ),

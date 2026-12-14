@@ -5,6 +5,7 @@ import 'package:workmanager/workmanager.dart';
 import '../data/repository.dart';
 import '../data/store.dart';
 import '../l10n/strings.dart';
+import '../l10n/place_names.dart';
 import '../models/station.dart';
 import '../data/warnings.dart';
 import 'notifications.dart';
@@ -56,7 +57,7 @@ class Monitor {
       final station = st.station;
       final now = st.status;
       final last = store.lastNotified(station.deviceKey);
-      final where = '${station.river} · ${station.place}';
+      final where = '${localRiver(station.river, s.lang)} · ${localPlace(station.place, s.lang)}';
       final lv = '${level.toStringAsFixed(2)} m';
       final rate = st.ratePerHour;
       final trend = rate == null
