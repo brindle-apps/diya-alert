@@ -23,6 +23,10 @@ class AppState extends ChangeNotifier {
 late AppState app;
 final navigatorKey = GlobalKey<NavigatorState>();
 
+/// Set by the bottom bar on Warnings, Safety and Settings: "go to this tab".
+/// Home listens, so the bar looks and behaves the same on all four screens.
+final ValueNotifier<int?> tabRequest = ValueNotifier<int?>(null);
+
 class Palette {
   static const navy = Color(0xFF0F2A4A);
   static const text = Color(0xFF0F1B2D);

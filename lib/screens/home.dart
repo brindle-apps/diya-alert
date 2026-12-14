@@ -9,6 +9,7 @@ import '../config.dart';
 import '../services/share_card.dart';
 import '../models/station.dart';
 import '../services/monitor.dart';
+import '../widgets/app_nav_bar.dart';
 import '../widgets/common.dart';
 import 'critical.dart';
 import 'detail.dart';
@@ -43,6 +44,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    tabRequest.addListener(_onTabRequest);
     _refresh();
     // While the app is open, check every 5 minutes (the background check runs every 15).
     _timer = Timer.periodic(const Duration(minutes: 5), (_) => _refresh());
@@ -51,6 +53,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   @override
   void dispose() {
     _timer?.cancel();
+    tabRequest.removeListener(_onTabRequest);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -191,31 +194,35 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _openSettings() async {
-    final next = await Navigator.of(context).push<String>(MaterialPageRoute(builder: (_) => const SettingsScreen()));
+    final next = await Navigator.of(context).push<String>(instantRoute<String>((_) => const SettingsScreen()));
     if (!mounted) return;
     if (next == 'tour') _startTour();
     _refresh();
   }
 
-  Widget _bottomBar() {
-    final s = app.s;
-    return NavigationBar(
-      key: _navKey,
-      backgroundColor: Colors.white,
-      selectedIndex: 0,
-      onDestinationSelected: (i) {
-        if (i == 1) Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WarningsScreen()));
-        if (i == 2) Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SafetyScreen()));
-        if (i == 3) _openSettings();
-      },
-      destinations: [
-        NavigationDestination(icon: const Icon(Icons.home_outlined), label: s.t('navHome')),
-        NavigationDestination(icon: const Icon(Icons.campaign_outlined), label: s.t('navWarnings')),
-        NavigationDestination(icon: const Icon(Icons.health_and_safety_outlined), label: s.t('navSafety')),
-        NavigationDestination(icon: const Icon(Icons.settings_outlined), label: s.t('navSettings')),
-      ],
-    );
+  /// A tab was picked on Warnings, Safety or Settings: they have already closed
+  /// themselves, so open the requested one from here.
+  void _onTabRequest() {
+    final i = tabRequest.value;
+    if (i == null) return;
+    tabRequest.value = null;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _goTab(i);
+    });
   }
+
+  void _goTab(int i) {
+    switch (i) {
+      case 1:
+        Navigator.of(context).push(instantRoute((_) => const WarningsScreen()));
+      case 2:
+        Navigator.of(context).push(instantRoute((_) => const SafetyScreen()));
+      case 3:
+        _openSettings();
+    }
+  }
+
+  Widget _bottomBar() => AppNavBar(key: _navKey, selected: 0, onSelect: _goTab);
 
   /// Short advert added to every message people send, so it spreads.
   String _ad() => '${app.s.t('adLine')} $kAppLink';

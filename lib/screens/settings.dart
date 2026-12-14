@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../app_state.dart';
+import '../widgets/app_nav_bar.dart';
 import '../config.dart';
 import '../data/store.dart';
 import '../models/station.dart';
@@ -77,6 +78,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final s = app.s;
     return Scaffold(
       appBar: AppBar(title: Text(s.t('settings'), style: const TextStyle(fontWeight: FontWeight.w700))),
+      bottomNavigationBar: AppNavBar(selected: 3, onSelect: (i) => goToTab(context, i)),
       body: ListView(padding: const EdgeInsets.fromLTRB(20, 4, 20, 24), children: [
         Padding(
           padding: const EdgeInsets.only(bottom: 14),
