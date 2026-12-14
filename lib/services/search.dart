@@ -5,6 +5,8 @@
 /// what is shown on screen is unchanged. A wrong alias can only fail to match.
 library;
 
+import '../l10n/place_names.dart';
+
 /// English river core name (lower case, without "ganga" / "oya") ->
 /// Sinhala and Tamil core names (without the word for "river").
 const Map<String, List<String>> kRiverAliases = {
@@ -58,6 +60,6 @@ bool gaugeMatches(String river, String place, String query) {
       .join('');
   if (core.isEmpty) return false;
   final names = kRiverAliases[riverCore(river)];
-  if (names == null) return false;
-  return names.any((n) => n.startsWith(core));
+  if (names != null && names.any((n) => n.startsWith(core))) return true;
+  return placeAliasMatches(place, query);
 }

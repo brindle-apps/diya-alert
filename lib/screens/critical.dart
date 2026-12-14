@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../app_state.dart';
+import '../l10n/place_names.dart';
 import '../config.dart';
 import '../models/station.dart';
 import '../services/notifications.dart';
@@ -42,7 +43,7 @@ class _CriticalScreenState extends State<CriticalScreen> {
 
   Future<void> _tellFamily() async {
     final nums = app.store.familyNumbers;
-    final where = _st == null ? '' : ' (${_st!.station.place})';
+    final where = _st == null ? '' : ' (${_st!.station.placeL})';
     final lvl = _st?.level == null ? '' : ' ${fmtM(_st!.level!)}';
     final body = Uri.encodeComponent("I'm safe$where.$lvl\n\n${app.s.t('adLine')} $kAppLink");
     await _open(Uri.parse('sms:${nums.join(',')}?body=$body'));
@@ -96,7 +97,7 @@ class _CriticalScreenState extends State<CriticalScreen> {
               child: Row(children: [
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('${st.station.river} · ${st.station.place}', style: const TextStyle(color: pale, fontSize: 13)),
+                    Text('${st.station.riverL} · ${st.station.placeL}', style: const TextStyle(color: pale, fontSize: 13)),
                     Text(fmtM(st.level!),
                         style: const TextStyle(color: Colors.white, fontSize: 32, fontWeight: FontWeight.w800)),
                   ]),
