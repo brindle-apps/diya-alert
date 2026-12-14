@@ -46,3 +46,10 @@ Future<void> openPhoneSettings() async {
     await Geolocator.openAppSettings();
   } catch (_) {}
 }
+
+/// Opens the phone's location (GPS) switch.
+Future<void> openLocationSettings() async {
+  try {
+    await Geolocator.openLocationSettings();
+  } catch (_) {}
+}

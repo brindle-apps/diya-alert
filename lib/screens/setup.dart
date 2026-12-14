@@ -6,6 +6,7 @@ import '../services/location.dart';
 import '../services/monitor.dart';
 import '../services/nearby.dart';
 import '../services/notifications.dart';
+import '../services/search.dart';
 
 class SetupScreen extends StatefulWidget {
   final bool firstRun;
@@ -45,6 +46,13 @@ class _SetupScreenState extends State<SetupScreen> {
     });
     final r = await findMe();
     if (!mounted) return;
+    // Location switched off, or blocked for this app: ask in a pop-up that
+    // goes straight to the right phone setting, rather than a line of text.
+    if (r.outcome == LocationOutcome.serviceOff || r.outcome == LocationOutcome.deniedForever) {
+      setState(() => _locating = false);
+      await _askLocationSetting(r.outcome == LocationOutcome.serviceOff);
+      return;
+    }
     setState(() {
       _locating = false;
       switch (r.outcome) {
@@ -66,6 +74,28 @@ class _SetupScreenState extends State<SetupScreen> {
           _nearMsg = 'locFailed';
       }
     });
+  }
+
+  Future<void> _askLocationSetting(bool serviceOff) async {
+    final s = app.s;
+    final go = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        icon: const Icon(Icons.location_off_outlined),
+        title: Text(s.t(serviceOff ? 'locOffTitle' : 'locBlockedTitle')),
+        content: Text(s.t(serviceOff ? 'locOffBody' : 'locBlockedBody')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(s.t('notNow'))),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(s.t(serviceOff ? 'turnOn' : 'openSettings')),
+          ),
+        ],
+      ),
+    );
+    if (go == true) {
+      await (serviceOff ? openLocationSettings() : openPhoneSettings());
+    }
   }
 
   /// Results of "Find gauges near me", shown at the top of the scrolling list.
@@ -241,7 +271,7 @@ class _SetupScreenState extends State<SetupScreen> {
                   if (_query.isEmpty) ..._nearSection(),
                   for (final st in all.where((x) => _query.isEmpty
                       ? x.region == _region
-                      : '${x.river} ${x.place}'.toLowerCase().contains(_query)))
+                      : gaugeMatches(x.river, x.place, _query)))
                     _tile(st),
                 ]),
               ),
