@@ -14,9 +14,6 @@ import '../widgets/app_nav_bar.dart';
 import '../widgets/common.dart';
 import 'critical.dart';
 import 'detail.dart';
-import 'safety.dart';
-import 'warnings.dart';
-import 'settings.dart';
 import 'setup.dart';
 import 'walkthrough.dart';
 
@@ -39,13 +36,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   final _editKey = GlobalKey();
   final _helpKey = GlobalKey();
   final _shareKey = GlobalKey();
-  final _navKey = GlobalKey();
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    tabRequest.addListener(_onTabRequest);
+    currentTab.addListener(_onTabChanged);
+    tourRequest.addListener(_onTourRequest);
+    app.addListener(_onAppChanged);
     _refresh();
     // While the app is open, check every 5 minutes (the background check runs every 15).
     _timer = Timer.periodic(const Duration(minutes: 5), (_) => _refresh());
@@ -54,9 +52,24 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   @override
   void dispose() {
     _timer?.cancel();
-    tabRequest.removeListener(_onTabRequest);
+    currentTab.removeListener(_onTabChanged);
+    tourRequest.removeListener(_onTourRequest);
+    app.removeListener(_onAppChanged);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
+  }
+
+  // Home stays alive under the other tabs, so it hears about changes here.
+  void _onTabChanged() {
+    if (currentTab.value == 0) _refresh();
+  }
+
+  void _onTourRequest() {
+    if (mounted) _startTour();
+  }
+
+  void _onAppChanged() {
+    if (mounted) setState(() {});
   }
 
   @override
@@ -174,7 +187,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (!_tourDue || states.isEmpty) return;
     if (states.any((e) => e.status.rank >= FloodStatus.minor.rank)) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_tourDue || !(ModalRoute.of(context)?.isCurrent ?? false)) return;
+      if (!mounted || !_tourDue || !(ModalRoute.of(context)?.isCurrent ?? false) || currentTab.value != 0) return;
       _tourDue = false;
       _startTour();
     });
@@ -188,42 +201,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       TourStep(_editKey, s.t('t3t'), s.t('t3b')),
       TourStep(_helpKey, s.t('t4t'), s.t('t4b')),
       TourStep(_shareKey, s.t('t5t'), s.t('t5b')),
-      TourStep(_navKey, s.t('t6t'), s.t('t6b')),
+      TourStep(navBarKey, s.t('t6t'), s.t('t6b')),
     ].where((step) => step.target.currentContext != null).toList();
     await showTour(context, steps);
     await app.store.setWalkthroughSeen();
   }
-
-  Future<void> _openSettings() async {
-    final next = await Navigator.of(context).push<String>(instantRoute<String>((_) => const SettingsScreen()));
-    if (!mounted) return;
-    if (next == 'tour') _startTour();
-    _refresh();
-  }
-
-  /// A tab was picked on Warnings, Safety or Settings: they have already closed
-  /// themselves, so open the requested one from here.
-  void _onTabRequest() {
-    final i = tabRequest.value;
-    if (i == null) return;
-    tabRequest.value = null;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _goTab(i);
-    });
-  }
-
-  void _goTab(int i) {
-    switch (i) {
-      case 1:
-        Navigator.of(context).push(instantRoute((_) => const WarningsScreen()));
-      case 2:
-        Navigator.of(context).push(instantRoute((_) => const SafetyScreen()));
-      case 3:
-        _openSettings();
-    }
-  }
-
-  Widget _bottomBar() => AppNavBar(key: _navKey, selected: 0, onSelect: _goTab);
 
   /// Short advert added to every message people send, so it spreads.
   String _ad() => '${app.s.t('adLine')} $kAppLink';
@@ -261,7 +243,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           ),
         ],
       ),
-      bottomNavigationBar: _bottomBar(),
       body: RefreshIndicator(
         onRefresh: _refresh,
         // Not a lazy list: the tour needs every control to exist.

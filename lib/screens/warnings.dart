@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../app_state.dart';
-import '../widgets/app_nav_bar.dart';
 import '../data/warnings.dart';
 import '../services/notifications.dart';
 import '../widgets/common.dart';
@@ -50,7 +49,6 @@ class _WarningsScreenState extends State<WarningsScreen> {
     final s = app.s;
     return Scaffold(
       appBar: AppBar(title: Text(s.t('warnings'), style: const TextStyle(fontWeight: FontWeight.w700))),
-      bottomNavigationBar: AppNavBar(selected: 1, onSelect: (i) => goToTab(context, i)),
       body: RefreshIndicator(
         onRefresh: () async {
           setState(() => _f = _load());
