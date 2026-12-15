@@ -2,7 +2,10 @@ name: Update river data from DMC
 
 on:
   schedule:
-    - cron: "7 * * * *"    # GitHub often delays/skips schedules; runs queue behind each other (see concurrency), so one is nearly always polling
+    # GitHub delays and drops scheduled runs (on 14-15 Dec none fired for 11 hours), so ask often.
+    # A new run replaces the old one (see concurrency) and starts polling at once, so extra triggers cost nothing.
+    - cron: "*/10 * * * *"
+    - cron: "5,25,45 * * * *"
   workflow_dispatch:
 
 permissions:
