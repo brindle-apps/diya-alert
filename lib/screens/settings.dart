@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_native_contact_picker/flutter_native_contact_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../app_state.dart';
@@ -6,6 +7,7 @@ import '../config.dart';
 import '../data/store.dart';
 import '../models/station.dart';
 import '../services/notifications.dart';
+import '../services/phone_numbers.dart';
 import 'setup.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -16,12 +18,93 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  late final _family = TextEditingController(text: app.store.familyNumbers.join(', '));
+  final _typed = TextEditingController();
+  final _picker = FlutterNativeContactPicker();
 
   @override
   void dispose() {
-    _family.dispose();
+    _typed.dispose();
     super.dispose();
+  }
+
+  Future<void> _saveNumber(String raw) async {
+    final before = app.store.familyNumbers;
+    final after = PhoneNumbers.add(before, raw);
+    if (after.length == before.length) {
+      if (mounted) {
+        final dup = PhoneNumbers.clean(raw) != null;
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(app.s.t(dup ? 'familyDup' : 'familyBad'))));
+      }
+      return;
+    }
+    await app.store.setFamilyNumbers(after);
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _fromContacts() async {
+    try {
+      final c = await _picker.selectPhoneNumber();
+      final n = c?.selectedPhoneNumber;
+      if (n != null) await _saveNumber(n);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(app.s.t('familyBad'))));
+      }
+    }
+  }
+
+  Future<void> _typeNumber() async {
+    final s = app.s;
+    _typed.clear();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(s.t('familyType')),
+        content: TextField(
+          controller: _typed,
+          autofocus: true,
+          keyboardType: TextInputType.phone,
+          decoration: const InputDecoration(hintText: '07X XXX XXXX'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(s.t('cancel'))),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(s.t('familyAdd'))),
+        ],
+      ),
+    );
+    if (ok == true) await _saveNumber(_typed.text);
+  }
+
+  Widget _familyBlock() {
+    final s = app.s;
+    final nums = app.store.familyNumbers;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(s.t('familyLabel'), style: const TextStyle(fontWeight: FontWeight.w600)),
+        const SizedBox(height: 2),
+        Text(s.t('familyHelp'), style: TextStyle(color: Palette.muted, fontSize: 13)),
+        const SizedBox(height: 8),
+        if (nums.isNotEmpty)
+          Wrap(spacing: 8, runSpacing: 4, children: [
+            for (final n in nums)
+              InputChip(
+                label: Text(n),
+                onDeleted: () async {
+                  await app.store.setFamilyNumbers([...nums]..remove(n));
+                  if (mounted) setState(() {});
+                },
+              ),
+          ]),
+        const SizedBox(height: 8),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          OutlinedButton.icon(
+              onPressed: _fromContacts, icon: const Icon(Icons.contacts_outlined), label: Text(s.t('familyContacts'))),
+          OutlinedButton.icon(onPressed: _typeNumber, icon: const Icon(Icons.add), label: Text(s.t('familyType'))),
+        ]),
+      ]),
+    );
   }
 
   Widget _group(List<Widget> children) => Container(
@@ -150,19 +233,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             trailing: const Icon(Icons.chevron_right),
             onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SetupScreen())),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
-            child: TextField(
-              controller: _family,
-              keyboardType: TextInputType.phone,
-              decoration: InputDecoration(
-                labelText: s.t('familyLabel'),
-                helperText: s.t('familyHelp'),
-              ),
-              onChanged: (v) => store.setFamilyNumbers(
-                  v.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList()),
-            ),
-          ),
+          _familyBlock(),
         ]),
         _group([
           ListTile(
