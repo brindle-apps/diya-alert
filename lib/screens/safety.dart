@@ -38,8 +38,8 @@ class SafetyScreen extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 5),
                 child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Padding(
-                      padding: EdgeInsets.only(top: 2),
+                  Padding(
+                      padding: const EdgeInsets.only(top: 2),
                       child: Icon(Icons.check_circle_outline, size: 18, color: Palette.muted)),
                   const SizedBox(width: 10),
                   Expanded(child: Text(s.t(k), style: const TextStyle(height: 1.4))),

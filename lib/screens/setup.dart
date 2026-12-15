@@ -299,7 +299,7 @@ class _SetupScreenState extends State<SetupScreen> with WidgetsBindingObserver {
               if (_picked.isEmpty) ...[
                 Text(s.t('pickOne'),
                     textAlign: TextAlign.center,
-                    style: const TextStyle(fontWeight: FontWeight.w600, color: FloodStatus.major.ink)),
+                    style: TextStyle(fontWeight: FontWeight.w600, color: FloodStatus.major.ink)),
                 const SizedBox(height: 8),
               ],
               SizedBox(
