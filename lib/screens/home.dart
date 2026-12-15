@@ -236,6 +236,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               padding: const EdgeInsets.only(right: 4),
               child: Chip(label: Text(s.t('demo')), visualDensity: VisualDensity.compact),
             ),
+          // Light / dark. Until it is tapped the app follows the phone's setting.
+          IconButton(
+            tooltip: Palette.dark ? s.t('themeLight') : s.t('themeDark'),
+            icon: Icon(Palette.dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined, color: Palette.blue),
+            onPressed: () => app.setThemeMode(Palette.dark ? 'light' : 'dark'),
+          ),
           IconButton(
             tooltip: s.t('howTo'),
             icon: Icon(Icons.help_outline, color: Palette.blue),

@@ -181,26 +181,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
               },
             ),
           ),
-          ListTile(
-            title: Text(s.t('themeTitle'), style: const TextStyle(fontWeight: FontWeight.w600)),
-            // Below the title, full width: long words in large fonts need the room.
-            subtitle: Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: SegmentedButton<String>(
-                showSelectedIcon: false,
-                segments: [
-                  ButtonSegment(value: 'system', label: Text(s.t('themeSystem'), maxLines: 2, textAlign: TextAlign.center)),
-                  ButtonSegment(value: 'light', label: Text(s.t('themeLight'), maxLines: 2, textAlign: TextAlign.center)),
-                  ButtonSegment(value: 'dark', label: Text(s.t('themeDark'), maxLines: 2, textAlign: TextAlign.center)),
-                ],
-                selected: {store.themeMode},
-                onSelectionChanged: (v) async {
-                  await app.setThemeMode(v.first);
-                  setState(() {});
-                },
-              ),
-            ),
-          ),
           if (kShowDemo)
           SwitchListTile(
             title: Text(s.t('demo'), style: const TextStyle(fontWeight: FontWeight.w600)),
