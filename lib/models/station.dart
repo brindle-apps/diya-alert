@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../app_state.dart';
+
 /// Danger stages, in increasing order. The order matters: escalation compares indexes.
 enum FloodStatus { normal, alert, minor, major, critical }
 
@@ -25,13 +27,13 @@ extension FloodStatusX on FloodStatus {
   Color get ink {
     switch (this) {
       case FloodStatus.normal:
-        return const Color(0xFF1E6B45);
+        return Palette.dark ? const Color(0xFF7FD6A3) : const Color(0xFF1E6B45);
       case FloodStatus.alert:
-        return const Color(0xFF6B4A00);
+        return Palette.dark ? const Color(0xFFF2D56B) : const Color(0xFF6B4A00);
       case FloodStatus.minor:
-        return const Color(0xFF8A3A00);
+        return Palette.dark ? const Color(0xFFFFB27A) : const Color(0xFF8A3A00);
       case FloodStatus.major:
-        return const Color(0xFFA31818);
+        return Palette.dark ? const Color(0xFFFF9C9C) : const Color(0xFFA31818);
       case FloodStatus.critical:
         return Colors.white;
     }
@@ -40,13 +42,13 @@ extension FloodStatusX on FloodStatus {
   Color get chip {
     switch (this) {
       case FloodStatus.normal:
-        return const Color(0xFFDDF3E6);
+        return Palette.dark ? const Color(0xFF123524) : const Color(0xFFDDF3E6);
       case FloodStatus.alert:
-        return const Color(0xFFFFF1C7);
+        return Palette.dark ? const Color(0xFF3A3210) : const Color(0xFFFFF1C7);
       case FloodStatus.minor:
-        return const Color(0xFFFFE3CF);
+        return Palette.dark ? const Color(0xFF3E2614) : const Color(0xFFFFE3CF);
       case FloodStatus.major:
-        return const Color(0xFFFDE2E2);
+        return Palette.dark ? const Color(0xFF3F1B1B) : const Color(0xFFFDE2E2);
       case FloodStatus.critical:
         return const Color(0xFF8E0E0E);
     }

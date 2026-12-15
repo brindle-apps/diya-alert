@@ -24,7 +24,7 @@ class WelcomeScreen extends StatelessWidget {
               child: Row(children: [
                 Text(label, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
                 const Spacer(),
-                Text(sub, style: TextStyle(fontSize: 13, color: primary ? Palette.muted : const Color(0xFF8FA6C4))),
+                Text(sub, style: TextStyle(fontSize: 13, color: primary ? Palette.muted : Color(0xFF8FA6C4))),
               ]),
             ),
           ),

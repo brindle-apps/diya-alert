@@ -30,11 +30,22 @@ final ValueNotifier<int> currentTab = ValueNotifier<int>(0);
 /// Bumped when Settings asks for the guided tour; Home listens.
 final ValueNotifier<int> tourRequest = ValueNotifier<int>(0);
 
+/// App colours. They follow the phone's light/dark setting: [dark] is set from the system
+/// (see DiyaApp) and every screen is rebuilt when it changes.
 class Palette {
+  static bool dark = false;
+  static Color _c(int light, int darkV) => Color(dark ? darkV : light);
+
+  /// Welcome screen background; the same in both modes.
   static const navy = Color(0xFF0F2A4A);
-  static const text = Color(0xFF0F1B2D);
-  static const muted = Color(0xFF4A5A70);
-  static const line = Color(0xFFE1E7EF);
-  static const bg = Color(0xFFF5F7FA);
-  static const blue = Color(0xFF1D5FD1);
+  static Color get text => _c(0xFF0F1B2D, 0xFFE8EEF6);
+  static Color get muted => _c(0xFF4A5A70, 0xFFA9B7CA);
+  static Color get line => _c(0xFFE1E7EF, 0xFF2D3C52);
+  static Color get bg => _c(0xFFF5F7FA, 0xFF0D1520);
+  static Color get card => _c(0xFFFFFFFF, 0xFF172232);
+  static Color get blue => _c(0xFF1D5FD1, 0xFF7DB2FF);
+  /// Main action button fill (Save).
+  static Color get action => _c(0xFF0F2A4A, 0xFF2F6BD6);
+  /// Pale fill under chart lines.
+  static Color get chartFill => _c(0xFFDCE7FA, 0xFF22385C);
 }

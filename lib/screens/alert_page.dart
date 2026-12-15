@@ -39,7 +39,7 @@ class _AlertPageState extends State<AlertPage> {
     final status = _st?.status ?? widget.status;
     final st = _st;
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: Palette.card,
       body: Column(children: [
         Container(
           width: double.infinity,
@@ -67,7 +67,7 @@ class _AlertPageState extends State<AlertPage> {
                     borderRadius: BorderRadius.circular(16), border: Border.all(color: Palette.line)),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('${st.station.riverL} · ${st.station.placeL}',
-                      style: const TextStyle(color: Palette.muted, fontWeight: FontWeight.w600)),
+                      style: TextStyle(color: Palette.muted, fontWeight: FontWeight.w600)),
                   const SizedBox(height: 4),
                   Wrap(spacing: 10, crossAxisAlignment: WrapCrossAlignment.center, children: [
                     Text(st.level == null ? '—' : fmtM(st.level!),

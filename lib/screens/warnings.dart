@@ -60,7 +60,7 @@ class _WarningsScreenState extends State<WarningsScreen> {
             if (!snap.hasData) return const Center(child: CircularProgressIndicator());
             final (list, rivers) = snap.data!;
             return ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 24), children: [
-              Text(s.t('warningsSub'), style: const TextStyle(color: Palette.muted, height: 1.4)),
+              Text(s.t('warningsSub'), style: TextStyle(color: Palette.muted, height: 1.4)),
               const SizedBox(height: 14),
               if (list.isEmpty)
                 Padding(
@@ -71,10 +71,10 @@ class _WarningsScreenState extends State<WarningsScreen> {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 10),
                   child: Material(
-                    color: Colors.white,
+                    color: Palette.card,
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(16),
-                        side: BorderSide(color: w.mentions(rivers) ? const Color(0xFFC21F1F) : Palette.line, width: w.mentions(rivers) ? 2 : 1)),
+                        side: BorderSide(color: w.mentions(rivers) ? Color(0xFFC21F1F) : Palette.line, width: w.mentions(rivers) ? 2 : 1)),
                     child: ListTile(
                       minVerticalPadding: 14,
                       leading: Icon(Icons.warning_amber_rounded,
@@ -93,7 +93,7 @@ class _WarningsScreenState extends State<WarningsScreen> {
               if (list.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
-                  child: Text(s.t('warningsSource'), style: const TextStyle(color: Palette.muted, fontSize: 12, height: 1.4)),
+                  child: Text(s.t('warningsSource'), style: TextStyle(color: Palette.muted, fontSize: 12, height: 1.4)),
                 ),
             ]);
           },

@@ -27,7 +27,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget _group(List<Widget> children) => Container(
         margin: const EdgeInsets.only(bottom: 16),
         decoration: BoxDecoration(
-            color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: Palette.line)),
+            color: Palette.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: Palette.line)),
         child: Column(children: children),
       );
 
@@ -44,7 +44,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 Text(sub),
                 const SizedBox(height: 2),
                 Text(app.s.t('alwaysOn'),
-                    style: const TextStyle(color: Palette.blue, fontWeight: FontWeight.w700)),
+                    style: TextStyle(color: Palette.blue, fontWeight: FontWeight.w700)),
               ])
             : Text(sub),
         trailing: value == null ? null : Switch(value: value, onChanged: onChanged),
@@ -87,7 +87,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       body: ListView(padding: const EdgeInsets.fromLTRB(20, 4, 20, 24), children: [
         Padding(
           padding: const EdgeInsets.only(bottom: 14),
-          child: Text(s.t('settingsIntro'), style: const TextStyle(color: Palette.muted, height: 1.5)),
+          child: Text(s.t('settingsIntro'), style: TextStyle(color: Palette.muted, height: 1.5)),
         ),
         _group([
           _stage(FloodStatus.alert, s.t('stageAlertSub'), store.notifyAlert, (v) async {
@@ -195,7 +195,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(s.t('demoStage'), style: const TextStyle(color: Palette.muted, fontSize: 13)),
+                Text(s.t('demoStage'), style: TextStyle(color: Palette.muted, fontSize: 13)),
                 const SizedBox(height: 8),
                 Wrap(spacing: 8, runSpacing: 8, children: [
                   for (final st in const [FloodStatus.normal, FloodStatus.alert, FloodStatus.minor, FloodStatus.major])

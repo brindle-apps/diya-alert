@@ -65,11 +65,11 @@ class LevelBar extends StatelessWidget {
       ),
       const SizedBox(height: 6),
       Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-        const Text('0 m', style: TextStyle(fontSize: 11, color: Palette.muted)),
+        Text('0 m', style: TextStyle(fontSize: 11, color: Palette.muted)),
         for (final l in station.levels)
           Text('${app.s.status(l.status).split(' ').first} ${_n(l.value)}',
-              style: const TextStyle(fontSize: 11, color: Palette.muted)),
-        Text('${_n(max)} m', style: const TextStyle(fontSize: 11, color: Palette.muted)),
+              style: TextStyle(fontSize: 11, color: Palette.muted)),
+        Text('${_n(max)} m', style: TextStyle(fontSize: 11, color: Palette.muted)),
       ]),
     ]);
   }
@@ -97,7 +97,7 @@ class TrendLabel extends StatelessWidget {
     if (r == null) return const SizedBox.shrink();
     // Below 0.05 the figure would read "0.0 m/hr", so call it steady.
     final up = r >= 0.05, down = r < -0.02;
-    final color = up ? const Color(0xFFA33A00) : const Color(0xFF1E6B45);
+    final color = up ? FloodStatus.minor.ink : FloodStatus.normal.ink;
     final text = up
         ? '${app.s.t('rising')} ${r.toStringAsFixed(1)} m/hr'
         : down
@@ -144,7 +144,7 @@ class _ChartPainter extends CustomPainter {
 
     final axis = Paint()..color = Palette.line;
     canvas.drawLine(Offset(left, top + h), Offset(size.width, top + h), axis);
-    _text(canvas, '0', const Offset(0, -6) + Offset(0, top + h), Palette.muted);
+    _text(canvas, '0', Offset(0, -6) + Offset(0, top + h), Palette.muted);
     _text(canvas, '${maxV.toStringAsFixed(0)} m', Offset(0, top - 6), Palette.muted);
 
     for (final l in s.levels) {
@@ -173,7 +173,7 @@ class _ChartPainter extends CustomPainter {
       ..lineTo(x(readings.last.time), top + h)
       ..lineTo(x(readings.first.time), top + h)
       ..close();
-    canvas.drawPath(fill, Paint()..color = const Color(0xFFDCE7FA));
+    canvas.drawPath(fill, Paint()..color = Palette.chartFill);
     canvas.drawPath(
         path,
         Paint()
@@ -182,7 +182,7 @@ class _ChartPainter extends CustomPainter {
           ..strokeWidth = 2.5
           ..strokeJoin = StrokeJoin.round);
     final last = Offset(x(readings.last.time), y(readings.last.level));
-    canvas.drawCircle(last, 6, Paint()..color = Colors.white);
+    canvas.drawCircle(last, 6, Paint()..color = Palette.card);
     canvas.drawCircle(last, 4.5, Paint()..color = Palette.blue);
   }
 

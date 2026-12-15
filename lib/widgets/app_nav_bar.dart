@@ -17,12 +17,12 @@ class AppNavBar extends StatelessWidget {
     final s = app.s;
     // A soft shadow above the bar so it reads as separate from the page.
     return DecoratedBox(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        boxShadow: [BoxShadow(color: Color(0x26000000), blurRadius: 14, offset: Offset(0, -3))],
+      decoration: BoxDecoration(
+        color: Palette.card,
+        boxShadow: [BoxShadow(color: Color(Palette.dark ? 0x66000000 : 0x26000000), blurRadius: 14, offset: const Offset(0, -3))],
       ),
       child: NavigationBar(
-      backgroundColor: Colors.white,
+      backgroundColor: Palette.card,
       elevation: 0,
       surfaceTintColor: Colors.transparent,
       selectedIndex: selected,

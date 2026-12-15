@@ -68,17 +68,17 @@ class _TourState extends State<_Tour> {
     final note = ConstrainedBox(
       constraints: BoxConstraints(maxHeight: room < 180 ? 180 : room),
       child: Material(
-        color: Colors.white,
+        color: Palette.card,
         borderRadius: BorderRadius.circular(18),
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(18),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
             Text('${_i + 1} / ${widget.steps.length}',
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Palette.blue)),
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Palette.blue)),
             const SizedBox(height: 6),
-            Text(step.title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Palette.text)),
+            Text(step.title, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Palette.text)),
             const SizedBox(height: 8),
-            Text(step.body, style: const TextStyle(fontSize: 14, height: 1.5, color: Palette.muted)),
+            Text(step.body, style: TextStyle(fontSize: 14, height: 1.5, color: Palette.muted)),
             const SizedBox(height: 10),
             Row(children: [
               TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(s.t('wSkip'))),
