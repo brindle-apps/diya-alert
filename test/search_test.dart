@@ -31,8 +31,13 @@ void main() {
       expect(gaugeMatches('Kelani Ganga', 'Hanwella', 'களனி கங்கை'), isTrue);
     });
 
-    test('only the word for river matches nothing', () {
-      expect(gaugeMatches('Kelani Ganga', 'Hanwella', 'ගඟ'), isFalse);
+    test('only the word for river lists the rivers of that kind', () {
+      expect(gaugeMatches('Kelani Ganga', 'Hanwella', 'ගඟ'), isTrue);
+      expect(gaugeMatches('Kelani Ganga', 'Hanwella', 'ගංගා'), isTrue);
+      expect(gaugeMatches('Kirindi Oya', 'Wellawaya', 'ගඟ'), isFalse);
+      expect(gaugeMatches('Kirindi Oya', 'Wellawaya', 'ඔය'), isTrue);
+      expect(gaugeMatches('Kelani Ganga', 'Hanwella', 'ඔය'), isFalse);
+      expect(gaugeMatches('Kirindi Oya', 'Wellawaya', 'ஆறு'), isTrue);
     });
 
     test('empty query matches everything', () {
