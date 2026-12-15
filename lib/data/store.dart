@@ -25,6 +25,10 @@ class Store {
   String? get language => p.getString(_kLang);
   Future<void> setLanguage(String code) => p.setString(_kLang, code);
 
+  /// 'system' (follow the phone, the default), 'light' or 'dark'.
+  String get themeMode => p.getString('theme_mode') ?? 'system';
+  Future<void> setThemeMode(String mode) => p.setString('theme_mode', mode);
+
   bool get walkthroughSeen => p.getBool('walkthrough_seen') ?? false;
   Future<void> setWalkthroughSeen() => p.setBool('walkthrough_seen', true);
 

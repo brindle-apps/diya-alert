@@ -68,7 +68,7 @@ class _DiyaAppState extends State<DiyaApp> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    Palette.dark = WidgetsBinding.instance.platformDispatcher.platformBrightness == Brightness.dark;
+    Palette.dark = _wantDark();
   }
 
   @override
@@ -77,14 +77,25 @@ class _DiyaAppState extends State<DiyaApp> with WidgetsBindingObserver {
     super.dispose();
   }
 
-  /// The phone switched between light and dark: recolour everything on screen.
-  @override
-  void didChangePlatformBrightness() {
-    final dark = WidgetsBinding.instance.platformDispatcher.platformBrightness == Brightness.dark;
+  bool _wantDark() {
+    switch (app.store.themeMode) {
+      case 'dark':
+        return true;
+      case 'light':
+        return false;
+      default:
+        return WidgetsBinding.instance.platformDispatcher.platformBrightness == Brightness.dark;
+    }
+  }
+
+  /// Light or dark changed (phone setting or the choice in Settings): recolour everything on screen.
+  void _syncDark() {
+    final dark = _wantDark();
     if (dark == Palette.dark) return;
     Palette.dark = dark;
-    setState(() {});
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      setState(() {});
       void rebuild(Element e) {
         e.markNeedsBuild();
         e.visitChildren(rebuild);
@@ -94,6 +105,9 @@ class _DiyaAppState extends State<DiyaApp> with WidgetsBindingObserver {
       if (root != null) rebuild(root);
     });
   }
+
+  @override
+  void didChangePlatformBrightness() => _syncDark();
 
   ThemeData _theme() => ThemeData(
         colorScheme: ColorScheme.fromSeed(
@@ -110,6 +124,7 @@ class _DiyaAppState extends State<DiyaApp> with WidgetsBindingObserver {
     return ListenableBuilder(
       listenable: app,
       builder: (context, _) {
+        _syncDark();
         final Widget start = app.store.language == null
             ? const WelcomeScreen()
             : app.store.watched.isEmpty
