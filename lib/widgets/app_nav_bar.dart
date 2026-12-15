@@ -15,8 +15,16 @@ class AppNavBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = app.s;
-    return NavigationBar(
+    // A soft shadow above the bar so it reads as separate from the page.
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        boxShadow: [BoxShadow(color: Color(0x26000000), blurRadius: 14, offset: Offset(0, -3))],
+      ),
+      child: NavigationBar(
       backgroundColor: Colors.white,
+      elevation: 0,
+      surfaceTintColor: Colors.transparent,
       selectedIndex: selected,
       onDestinationSelected: (i) {
         if (i != selected) onSelect(i);
@@ -33,6 +41,7 @@ class AppNavBar extends StatelessWidget {
         NavigationDestination(
             icon: const Icon(Icons.settings_outlined), selectedIcon: const Icon(Icons.settings), label: s.t('navSettings')),
       ],
+      ),
     );
   }
 }
