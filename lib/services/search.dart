@@ -100,7 +100,17 @@ bool _scriptMatches(String river, String place, String query) {
       .split(RegExp(r'\s+'))
       .where((w) => w.isNotEmpty && !kRiverWords.contains(w))
       .join('');
-  if (core.isEmpty) return false;
+  if (core.isEmpty) {
+    // Only "river" was typed (ගඟ, ගංගා, ඔය, ஆறு ...): list every river of that kind.
+    final words = query.split(RegExp(r'\s+')).where((w) => w.isNotEmpty);
+    if (words.isEmpty) return false;
+    final r = river.toLowerCase();
+    return words.any((w) {
+      if (w == 'ඔය' || w == 'ඔයේ' || w == 'ஓயா' || w == 'ஓயாவ') return r.contains('oya');
+      if (w == 'ஆறு' || w == 'ஆற்று') return true;
+      return r.contains('ganga');
+    });
+  }
   final names = kRiverAliases[riverCore(river)];
   if (names != null && names.any((n) => _stripJoiners(n).startsWith(core))) return true;
   return placeAliasMatches(place, core);
