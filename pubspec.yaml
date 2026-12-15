@@ -17,6 +17,7 @@ dependencies:
   share_plus: ^11.0.0
   font_awesome_flutter: ^11.0.0
   geolocator: ^14.0.0
+  flutter_native_contact_picker: ^0.0.13
 
 dev_dependencies:
   flutter_test:
