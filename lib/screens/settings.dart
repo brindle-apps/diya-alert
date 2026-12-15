@@ -37,10 +37,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
             height: 40,
             decoration: BoxDecoration(color: st.strong, borderRadius: BorderRadius.circular(5))),
         title: Text(app.s.status(st), style: const TextStyle(fontWeight: FontWeight.w700)),
-        subtitle: Text(sub),
-        trailing: value == null
-            ? Text(app.s.t('alwaysOn'), style: const TextStyle(fontSize: 12, color: Palette.muted, fontWeight: FontWeight.w600))
-            : Switch(value: value, onChanged: onChanged),
+        // "Always on" sits under the text, not beside it: with large phone fonts a side label
+        // squeezed the words into a narrow column.
+        subtitle: value == null
+            ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(sub),
+                const SizedBox(height: 2),
+                Text(app.s.t('alwaysOn'),
+                    style: const TextStyle(color: Palette.blue, fontWeight: FontWeight.w700)),
+              ])
+            : Text(sub),
+        trailing: value == null ? null : Switch(value: value, onChanged: onChanged),
       );
 
   Future<void> _test(FloodStatus stage) async {
