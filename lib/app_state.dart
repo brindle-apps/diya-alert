@@ -17,6 +17,11 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> setThemeMode(String mode) async {
+    await store.setThemeMode(mode);
+    notifyListeners();
+  }
+
   void changed() => notifyListeners();
 }
 
