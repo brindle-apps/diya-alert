@@ -127,7 +127,7 @@ class _SetupScreenState extends State<SetupScreen> with WidgetsBindingObserver {
         Padding(
           padding: const EdgeInsets.only(bottom: 12),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(s.t(_nearMsg!), style: const TextStyle(fontSize: 14, height: 1.4, color: Palette.text)),
+            Text(s.t(_nearMsg!), style: TextStyle(fontSize: 14, height: 1.4, color: Palette.text)),
             if (_nearNeedsSettings)
               TextButton(onPressed: openPhoneSettings, child: Text(s.t('openSettings'))),
           ]),
@@ -135,7 +135,7 @@ class _SetupScreenState extends State<SetupScreen> with WidgetsBindingObserver {
       if (list != null && list.isNotEmpty) ...[
         Text(s.t('nearYou'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
         const SizedBox(height: 2),
-        Text(s.t('nearHint'), style: const TextStyle(fontSize: 13, height: 1.4, color: Palette.muted)),
+        Text(s.t('nearHint'), style: TextStyle(fontSize: 13, height: 1.4, color: Palette.muted)),
         const SizedBox(height: 10),
         for (final n in list) _tile(n.station, km: n.km),
         const Divider(height: 28),
@@ -213,7 +213,7 @@ class _SetupScreenState extends State<SetupScreen> with WidgetsBindingObserver {
             if (widget.firstRun) ...[
               Text(s.t('whereLive'), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700)),
               const SizedBox(height: 6),
-              Text(s.t('whereLiveSub'), style: const TextStyle(fontSize: 15, height: 1.5, color: Palette.muted)),
+              Text(s.t('whereLiveSub'), style: TextStyle(fontSize: 15, height: 1.5, color: Palette.muted)),
               const SizedBox(height: 18),
             ],
             if (_error != null)
@@ -241,14 +241,14 @@ class _SetupScreenState extends State<SetupScreen> with WidgetsBindingObserver {
                 ),
               ),
               const SizedBox(height: 4),
-              Text(s.t('nearMeNote'), style: const TextStyle(fontSize: 12, color: Palette.muted)),
+              Text(s.t('nearMeNote'), style: TextStyle(fontSize: 12, color: Palette.muted)),
               const SizedBox(height: 10),
               TextField(
                 decoration: InputDecoration(
                   hintText: s.t('searchHint'),
                   prefixIcon: const Icon(Icons.search),
                   filled: true,
-                  fillColor: Colors.white,
+                  fillColor: Palette.card,
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                 ),
                 onChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
@@ -260,7 +260,7 @@ class _SetupScreenState extends State<SetupScreen> with WidgetsBindingObserver {
                   decoration: InputDecoration(
                     labelText: s.t('riverLabel'),
                     filled: true,
-                    fillColor: Colors.white,
+                    fillColor: Palette.card,
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                   ),
                   items: [
@@ -270,7 +270,7 @@ class _SetupScreenState extends State<SetupScreen> with WidgetsBindingObserver {
                 ),
               if (_picked.isNotEmpty) ...[
                 const SizedBox(height: 12),
-                Text(s.t('watchingNow'), style: const TextStyle(fontSize: 13, color: Palette.muted)),
+                Text(s.t('watchingNow'), style: TextStyle(fontSize: 13, color: Palette.muted)),
                 const SizedBox(height: 6),
                 Wrap(spacing: 8, runSpacing: 4, children: [
                   for (final st in all.where((x) => _picked.contains(x.deviceKey)))
@@ -284,7 +284,7 @@ class _SetupScreenState extends State<SetupScreen> with WidgetsBindingObserver {
               Text(_query.isEmpty ? s.t('riversHere') : s.t('matches'),
                   style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
               const SizedBox(height: 2),
-              Text(s.t('tickToWatch'), style: const TextStyle(fontSize: 13, color: Palette.muted)),
+              Text(s.t('tickToWatch'), style: TextStyle(fontSize: 13, color: Palette.muted)),
               const SizedBox(height: 10),
               Expanded(
                 child: ListView(children: [
@@ -299,14 +299,14 @@ class _SetupScreenState extends State<SetupScreen> with WidgetsBindingObserver {
               if (_picked.isEmpty) ...[
                 Text(s.t('pickOne'),
                     textAlign: TextAlign.center,
-                    style: const TextStyle(fontWeight: FontWeight.w600, color: Color(0xFFA31818))),
+                    style: TextStyle(fontWeight: FontWeight.w600, color: FloodStatus.major.ink)),
                 const SizedBox(height: 8),
               ],
               SizedBox(
                 height: 56,
                 child: FilledButton(
                   style: FilledButton.styleFrom(
-                    backgroundColor: Palette.navy,
+                    backgroundColor: Palette.action,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                   ),
                   onPressed: _picked.isEmpty || _saving ? null : _save,
@@ -331,7 +331,7 @@ class _SetupScreenState extends State<SetupScreen> with WidgetsBindingObserver {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Material(
-        color: Colors.white,
+        color: Palette.card,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
           side: BorderSide(color: on ? Palette.blue : Palette.line, width: on ? 2 : 1),

@@ -52,7 +52,7 @@ class _DetailScreenState extends State<DetailScreen> {
         ],
         title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(station.riverL, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 20)),
-          Text(s.f('gauge', {'p': station.placeL}), style: const TextStyle(fontSize: 13, color: Palette.muted)),
+          Text(s.f('gauge', {'p': station.placeL}), style: TextStyle(fontSize: 13, color: Palette.muted)),
         ]),
       ),
       body: RefreshIndicator(
@@ -61,12 +61,12 @@ class _DetailScreenState extends State<DetailScreen> {
           _box(Row(children: [
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(s.t('nowLabel'), style: const TextStyle(fontSize: 13, color: Palette.muted)),
+                Text(s.t('nowLabel'), style: TextStyle(fontSize: 13, color: Palette.muted)),
                 Text(level == null ? '—' : fmtM(level),
                     style: const TextStyle(fontSize: 36, fontWeight: FontWeight.w700)),
                 Text(
                   _st.latest == null ? (_st.error ?? s.t('noData')) : '${s.t('updated')} ${ago(_st.latest!.time)}',
-                  style: const TextStyle(fontSize: 13, color: Palette.muted),
+                  style: TextStyle(fontSize: 13, color: Palette.muted),
                 ),
               ]),
             ),
@@ -79,7 +79,7 @@ class _DetailScreenState extends State<DetailScreen> {
           ])),
           const SizedBox(height: 14),
           _box(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(s.t('lastReadings'), style: const TextStyle(fontSize: 13, color: Palette.muted)),
+            Text(s.t('lastReadings'), style: TextStyle(fontSize: 13, color: Palette.muted)),
             const SizedBox(height: 8),
             LevelChart(_st),
           ])),
@@ -132,7 +132,7 @@ class _DetailScreenState extends State<DetailScreen> {
   Widget _box(Widget child, {EdgeInsets padding = const EdgeInsets.all(16)}) => Container(
         padding: padding,
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: Palette.card,
           borderRadius: BorderRadius.circular(18),
           border: Border.all(color: Palette.line),
         ),

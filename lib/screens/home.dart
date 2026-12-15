@@ -173,7 +173,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             call(s.t('call117'), '117'),
             call(s.t('call1990'), '1990'),
             const SizedBox(height: 6),
-            Text(s.t('msgFamily'), style: const TextStyle(color: Palette.muted)),
+            Text(s.t('msgFamily'), style: TextStyle(color: Palette.muted)),
             const SizedBox(height: 12),
             _messageButtons(ctx, '${s.t('helpText')}\n${s.t('safeSent')} $kAppLink'),
           ]),
@@ -238,7 +238,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             ),
           IconButton(
             tooltip: s.t('howTo'),
-            icon: const Icon(Icons.help_outline, color: Palette.blue),
+            icon: Icon(Icons.help_outline, color: Palette.blue),
             onPressed: _states == null ? null : _startTour,
           ),
         ],
@@ -250,12 +250,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          if (_error != null) _banner(Icons.cloud_off, _error!, const Color(0xFFFDE2E2), const Color(0xFFA31818)),
+          if (_error != null) _banner(Icons.cloud_off, _error!, FloodStatus.major.chip, FloodStatus.major.ink),
           if (states == null && _error == null)
             const Padding(padding: EdgeInsets.all(48), child: Center(child: CircularProgressIndicator())),
           if (states != null) ...[
             if (_newest(states) case final at? when DateTime.now().difference(at).inHours >= 6) ...[
-              _banner(Icons.schedule, s.f('staleWarn', {'t': _fmtTime(at)}), const Color(0xFFFFF1C7), const Color(0xFF6B4A00)),
+              _banner(Icons.schedule, s.f('staleWarn', {'t': _fmtTime(at)}), FloodStatus.alert.chip, FloodStatus.alert.ink),
               const SizedBox(height: 10),
             ],
             KeyedSubtree(
@@ -269,7 +269,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               child: Row(children: [
                 Expanded(
                   child: Text(s.f('watchingN', {'n': '${states.length}'}),
-                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Palette.muted)),
+                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Palette.muted)),
                 ),
                 OutlinedButton(key: _editKey, onPressed: _changeRivers, child: Text(s.t('edit'))),
               ]),
@@ -391,7 +391,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Material(
-        color: Colors.white,
+        color: Palette.card,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(18),
           side: BorderSide(
@@ -410,7 +410,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     Text(station.riverL, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
                     Text(
                         st.latest == null ? station.placeL : '${station.placeL} · ${s.t('updated')} ${ago(st.latest!.time)}',
-                        style: const TextStyle(fontSize: 13, color: Palette.muted)),
+                        style: TextStyle(fontSize: 13, color: Palette.muted)),
                   ]),
                 ),
                 if (level != null) StatusChip(status),
@@ -425,7 +425,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 LevelBar(station: station, level: level),
                 const SizedBox(height: 12),
               ],
-              Text(detail, style: const TextStyle(fontSize: 14, height: 1.45, color: Palette.text)),
+              Text(detail, style: TextStyle(fontSize: 14, height: 1.45, color: Palette.text)),
               if (danger) ...[
                 const SizedBox(height: 12),
                 SizedBox(

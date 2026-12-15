@@ -56,8 +56,54 @@ void openFromNotification(String? payload, [String? actionId]) {
   }
 }
 
-class DiyaApp extends StatelessWidget {
+class DiyaApp extends StatefulWidget {
   const DiyaApp({super.key});
+
+  @override
+  State<DiyaApp> createState() => _DiyaAppState();
+}
+
+class _DiyaAppState extends State<DiyaApp> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    Palette.dark = WidgetsBinding.instance.platformDispatcher.platformBrightness == Brightness.dark;
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// The phone switched between light and dark: recolour everything on screen.
+  @override
+  void didChangePlatformBrightness() {
+    final dark = WidgetsBinding.instance.platformDispatcher.platformBrightness == Brightness.dark;
+    if (dark == Palette.dark) return;
+    Palette.dark = dark;
+    setState(() {});
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      void rebuild(Element e) {
+        e.markNeedsBuild();
+        e.visitChildren(rebuild);
+      }
+
+      final root = WidgetsBinding.instance.rootElement;
+      if (root != null) rebuild(root);
+    });
+  }
+
+  ThemeData _theme() => ThemeData(
+        colorScheme: ColorScheme.fromSeed(
+            seedColor: const Color(0xFF1D5FD1),
+            brightness: Palette.dark ? Brightness.dark : Brightness.light,
+            surface: Palette.bg),
+        scaffoldBackgroundColor: Palette.bg,
+        useMaterial3: true,
+        appBarTheme: AppBarTheme(backgroundColor: Palette.bg, foregroundColor: Palette.text, elevation: 0),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -73,12 +119,7 @@ class DiyaApp extends StatelessWidget {
           title: 'Flood Alert',
           debugShowCheckedModeBanner: false,
           navigatorKey: navigatorKey,
-          theme: ThemeData(
-            colorScheme: ColorScheme.fromSeed(seedColor: Palette.blue, surface: Palette.bg),
-            scaffoldBackgroundColor: Palette.bg,
-            useMaterial3: true,
-            appBarTheme: const AppBarTheme(backgroundColor: Palette.bg, foregroundColor: Palette.text, elevation: 0),
-          ),
+          theme: _theme(),
           home: start,
         );
       },

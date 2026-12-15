@@ -30,7 +30,7 @@ class SafetyScreen extends StatelessWidget {
           margin: const EdgeInsets.only(bottom: 14),
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-              color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: Palette.line)),
+              color: Palette.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: Palette.line)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
             const SizedBox(height: 8),
@@ -38,8 +38,8 @@ class SafetyScreen extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 5),
                 child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Padding(
-                      padding: EdgeInsets.only(top: 2),
+                  Padding(
+                      padding: const EdgeInsets.only(top: 2),
                       child: Icon(Icons.check_circle_outline, size: 18, color: Palette.muted)),
                   const SizedBox(width: 10),
                   Expanded(child: Text(s.t(k), style: const TextStyle(height: 1.4))),
@@ -57,9 +57,9 @@ class SafetyScreen extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: Material(
-              color: Colors.white,
+              color: Palette.card,
               shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14), side: const BorderSide(color: Palette.line)),
+                  borderRadius: BorderRadius.circular(14), side: BorderSide(color: Palette.line)),
               child: ListTile(
                 minVerticalPadding: 12,
                 title: Text(s.t(c.$1), style: const TextStyle(fontWeight: FontWeight.w600)),
