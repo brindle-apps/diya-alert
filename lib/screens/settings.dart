@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../app_state.dart';
 import '../config.dart';
+import '../l10n/place_names.dart';
 import '../data/store.dart';
 import '../models/station.dart';
 import '../services/notifications.dart';
@@ -274,13 +275,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
         return;
       }
     }
-    final river = all.first.river;
-    final text = switch (stage) {
-      FloodStatus.minor => ('TEST · Minor flood warning · $river', 'TEST: this is how a Minor flood warning looks and sounds.'),
-      FloodStatus.major => ('TEST · MAJOR FLOOD · $river', 'TEST: this is how a Major flood alarm looks. It rings until you open it.'),
-      _ => ('TEST · Alert level · $river', 'TEST: this is how an Alert-level notification looks.'),
-    };
-    await Notifier.flood(station: all.first, status: stage, title: text.$1, body: text.$2, okLabel: app.s.t('ok'));
+    final s = app.s;
+    final sub = s.t(switch (stage) {
+      FloodStatus.minor => 'stageMinorSub',
+      FloodStatus.major => 'stageMajorSub',
+      _ => 'stageAlertSub',
+    });
+    await Notifier.flood(
+        station: all.first,
+        status: stage,
+        title: '${s.t('testTag')} · ${s.status(stage)} · ${all.first.riverL}',
+        body: '${s.t('testOnly')}\n$sub',
+        okLabel: s.t('ok'));
     _say(app.s.t('testSent'));
   }
 

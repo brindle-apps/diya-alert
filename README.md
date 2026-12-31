@@ -9,10 +9,12 @@ River levels come from the **Disaster Management Centre (DMC)** bulletin "Island
 | Normal | Nothing |
 | Rising fast (optional) | Quiet note when a river below Alert is rising 0.3 m/hr or more |
 | Alert | Normal notification: "be ready" |
-| Minor flood | Warning with sound and vibration: "prepare to leave" |
-| Major flood | Loud alarm that keeps ringing until opened, repeated every check, with a full "what to do now" screen (117, shelter search, "tell family I'm safe") |
+| Minor flood | Warning with sound and vibration, repeated about every minute until opened: "prepare to leave" |
+| Major flood | The phone's own alarm tone, repeated about every minute until opened, with a full "what to do now" screen (117, shelter search, "tell family I'm safe") |
 
-Each stage is announced once, when the river first reaches it. A drop to a lower stage sends one quiet update. Users can switch off Alert and Minor flood; Major is always on.
+Each stage is announced once, when the river first reaches it. A drop to a lower stage sends one quiet update (without sound during quiet hours) and stops the alarm. Users can switch off Alert and Minor flood; Major is always on.
+
+Each alert starts with what to do, then the level, when it could reach the next stage, and the time of the reading. It can be read on the lock screen. Official DMC warnings that name a watched river are sent too: orange and red ones ring like an alarm, and a withdrawal stops them.
 
 ## How the data gets to the phone
 
@@ -96,9 +98,11 @@ lib/
   data/repository.dart      latest bulletin with offline fallback
   data/store.dart           settings and alert history on the phone
   services/monitor.dart     the alert rules + 15-minute background check
+  services/alert_text.dart  wording of a flood alert
   services/notifications.dart  one channel per stage; alarm sound; full-screen intent
   screens/                  welcome, setup, home, detail, critical (action screen), settings
   widgets/common.dart       cards, headings, status chip, level bar, chart
 test/parse_test.dart        tests for reading latest.json
+test/alerts_test.dart       what each alert says and when it rings, repeats and stops
 test/screens_test.dart      opens every screen in all three languages, light and dark, with large text
 ```

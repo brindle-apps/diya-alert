@@ -49,7 +49,7 @@ class _WarningsScreenState extends State<WarningsScreen> {
   Widget _tile(OfficialWarning w, bool mine) {
     final s = app.s;
     // A withdrawal is news that a warning has ended, so it does not get a danger colour.
-    final ended = w.title.toLowerCase().startsWith('withdrawal');
+    final ended = w.ended;
     final tone = ended
         ? FloodStatus.normal
         : switch (w.level) {

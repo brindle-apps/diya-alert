@@ -20,11 +20,27 @@ class OfficialWarning {
     return OfficialWarning('${j['title']}', when, '${j['pdf']}', '${j['level'] ?? ''}');
   }
 
-  /// True when the warning's title names one of these rivers (matched on the river name).
-  bool mentions(Iterable<String> rivers) {
-    final t = title.toLowerCase();
-    return rivers.any((r) => r.trim().length >= 4 && t.contains(r.toLowerCase().trim()));
+  /// Those of [rivers] (names or region keys, such as "mahaweli_ganga") that the title names.
+  /// The DMC writes "Mahaweli River" in warnings but "Mahaweli Ganga" in bulletins, so only the
+  /// name itself has to match. "Kuda Oya" still does not match a warning for "Kuda Ganga".
+  Iterable<String> riversNamed(Iterable<String> rivers) {
+    final t = _plain(title);
+    return rivers.where((r) {
+      final m = RegExp(r'^(.+?)(?: (ganga|oya))?$').firstMatch(_plain(r));
+      if (m == null) return false;
+      final kind = m[2], other = kind == 'ganga' ? 'oya' : 'ganga';
+      return RegExp('\\b${m[1]}(?: ?$kind\\b|\\b${kind == null ? '' : '(?! ?$other\\b)'})').hasMatch(t);
+    });
   }
+
+  bool mentions(Iterable<String> rivers) => riversNamed(rivers).isNotEmpty;
+
+  /// Lower case, letters only, one spelling for "Mahaweli" (the DMC also writes "Mahawali").
+  static String _plain(String s) =>
+      s.toLowerCase().replaceAll(RegExp('[^a-z]+'), ' ').trim().replaceAll(RegExp(r'\bmaha[wv][ae]li'), 'mahaweli');
+
+  /// The DMC lists the end of a warning as another entry: "Withdrawal - Flood Warning for ...".
+  bool get ended => title.toLowerCase().startsWith('withdrawal');
 
   String get id => pdf;
 
