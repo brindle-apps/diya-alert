@@ -360,22 +360,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     ];
   }
 
-  /// One line for each river at Alert level or higher, most serious first.
-  List<String> _alertLines(List<StationState> states) {
-    final s = app.s;
-    final raised = states.where((e) => e.status != FloodStatus.normal).toList()
-      ..sort((a, b) => b.status.rank.compareTo(a.status.rank));
-    return raised
-        .map((e) => s.f('riverAtLevel',
-            {'river': e.station.riverL, 'place': e.station.placeL, 'status': s.status(e.status)}))
-        .toList();
-  }
-
   /// The answer to "am I safe?", first thing on the screen.
   Widget _hero(List<StationState> states, FloodStatus worst) {
     final s = app.s;
     final calm = worst == FloodStatus.normal;
-    final lines = calm ? [s.t('allSafe')] : _alertLines(states);
+    final raised = states.where((e) => e.status != FloodStatus.normal).toList(); // most serious first
+    final headline = calm
+        ? s.t('allSafe')
+        : s.f('riverAtLevel', {
+            'river': raised.first.station.riverL,
+            'place': raised.first.station.placeL,
+            'status': s.status(raised.first.status),
+          });
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -392,17 +388,29 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            // The most serious river is large, the others smaller below it.
-            for (var i = 0; i < lines.length; i++)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 6),
-                child: Text(lines[i],
-                    style: TextStyle(
-                        color: worst.onChip,
-                        fontSize: i == 0 ? 18 : 14,
-                        height: 1.3,
-                        fontWeight: i == 0 ? FontWeight.w800 : FontWeight.w600)),
-              ),
+            Text(headline,
+                style: TextStyle(
+                    color: worst.onChip, fontSize: 18, height: 1.3, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 8),
+            // With several rivers raised, count them by stage instead of naming each one. The panel
+            // then stays short however many there are, and "I need help" stays near the top. The
+            // cards below name them all, most serious first.
+            if (raised.length > 1) ...[
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                for (final st in FloodStatus.values.reversed.where((e) => e != FloodStatus.normal))
+                  if (raised.where((e) => e.status == st).length case final n when n > 0)
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                      decoration: BoxDecoration(color: Palette.card, borderRadius: BorderRadius.circular(8)),
+                      child: Text('${s.status(st)}: $n',
+                          style: TextStyle(
+                              color: st == FloodStatus.critical ? FloodStatus.major.ink : st.ink,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700)),
+                    ),
+              ]),
+              const SizedBox(height: 8),
+            ],
             Text(s.f('watchingN', {'n': '${states.length}'}), style: TextStyle(color: worst.onChip, fontSize: 13)),
           ]),
         ),

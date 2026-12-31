@@ -18,7 +18,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// One river at Major flood, one at Alert, one normal. Tests have no network, so the app
 /// falls back to this saved bulletin.
-String _bulletin() {
+String _bulletin({bool many = false}) {
   final now = DateTime.now();
   Map<String, Object> gauge(String river, String place, List<double> stages, List<double> levels) => {
     'key': place.toLowerCase(),
@@ -35,6 +35,8 @@ String _bulletin() {
   return jsonEncode({
     'issued': now.toIso8601String(),
     'stations': [
+      if (many)
+        for (var i = 1; i <= 5; i++) gauge('Gin Ganga', 'Extra$i', [2, 3, 4], [2.4, i.isOdd ? 2.5 : 3.5]),
       gauge('Kalu Ganga', 'Ratnapura', [5.2, 7.5, 9.5], [1.8, 1.8]),
       gauge('Kelani Ganga', 'Hanwella', [6.5, 7.5, 9], [6.4, 6.8]),
       gauge('Mahaweli Ganga', 'Peradeniya', [5, 7, 8.5], [8.3, 8.7]),
@@ -54,7 +56,13 @@ Future<void> _settle(WidgetTester t) async {
   }
 }
 
-Future<void> _start(WidgetTester t, {String? lang = 'en', bool dark = false, bool watching = true}) async {
+Future<void> _start(
+  WidgetTester t, {
+  String? lang = 'en',
+  bool dark = false,
+  bool watching = true,
+  bool many = false,
+}) async {
   // A small phone with large text: the hardest layout.
   t.view.physicalSize = const Size(360, 640);
   t.view.devicePixelRatio = 1;
@@ -67,10 +75,17 @@ Future<void> _start(WidgetTester t, {String? lang = 'en', bool dark = false, boo
   );
   SharedPreferences.setMockInitialValues({
     if (lang != null) 'lang': lang,
-    if (watching) 'watched': ['ratnapura', 'hanwella', 'peradeniya'],
+    if (watching)
+      'watched': [
+        'ratnapura',
+        'hanwella',
+        'peradeniya',
+        if (many)
+          for (var i = 1; i <= 5; i++) 'extra$i',
+      ],
     'walkthrough_seen': true,
     'theme_mode': dark ? 'dark' : 'light',
-    'bulletin_json': _bulletin(),
+    'bulletin_json': _bulletin(many: many),
     'warnings_cache': _warnings,
     'warned_ids': ['a', 'b'],
     'family_numbers': ['0771234567'],
@@ -143,6 +158,17 @@ void main() {
     expect(help, lessThan(y(find.text('Peradeniya'))));
     expect(y(find.text('Peradeniya')), lessThan(y(find.text('Hanwella'))));
     expect(y(find.text('Hanwella')), lessThan(y(find.text('Ratnapura'))));
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('with many rivers raised, the panel names the worst and counts the rest', (t) async {
+    await _start(t, many: true);
+    // 1 major (Peradeniya), 2 minor (even extras), 4 alert (odd extras and Hanwella).
+    expect(find.text('Mahaweli Ganga at Peradeniya is at Major flood level'), findsOneWidget);
+    expect(find.textContaining(' is at '), findsOneWidget);
+    expect(find.text('Major flood: 1'), findsOneWidget);
+    expect(find.text('Minor flood: 2'), findsOneWidget);
+    expect(find.text('Alert: 4'), findsOneWidget);
     await t.pumpWidget(const SizedBox());
   });
 

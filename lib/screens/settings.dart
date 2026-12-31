@@ -215,10 +215,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         SectionTitle(s.t('language')),
         SizedBox(width: double.infinity, child: languages),
         const SizedBox(height: Dim.section),
-        Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: Text(s.t('settingsIntro'), style: TextStyle(color: Palette.muted, height: 1.5)),
-        ),
+        SectionTitle(s.t('riverAlerts'), sub: s.t('settingsIntro')),
         _group([
           _stage(FloodStatus.alert, s.t('stageAlertSub'), store.notifyAlert, (v) async {
             await store.setNotifyAlert(v);
