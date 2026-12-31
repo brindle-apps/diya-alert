@@ -19,7 +19,10 @@ enum SettingsSection { alerts, family, extra, help }
 /// With a [section] it is that page, opened from the menu.
 class SettingsScreen extends StatefulWidget {
   final SettingsSection? section;
-  const SettingsScreen({super.key, this.section});
+
+  /// Empty hides the Buy me a coffee button.
+  final String coffeeUrl;
+  const SettingsScreen({super.key, this.section, this.coffeeUrl = kCoffeeUrl});
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -499,6 +502,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
             onTap: () => launchUrl(Uri.parse(kDmcUrl), mode: LaunchMode.externalApplication),
           ),
         ]),
+        if (widget.coffeeUrl.isNotEmpty)
+          _group([
+            ListTile(
+              leading: const IconBadge(Icons.local_cafe_outlined),
+              title: Text(s.t('coffee')),
+              subtitle: Text(s.t('coffeeSub')),
+              trailing: const Icon(Icons.open_in_new, size: 20),
+              onTap: () => launchUrl(Uri.parse(widget.coffeeUrl), mode: LaunchMode.externalApplication),
+            ),
+          ]),
           ],
       }),
     );

@@ -137,6 +137,7 @@ void main() {
         for (final section in SettingsSection.values) {
           await _open(t, SettingsScreen(section: section));
         }
+        await _open(t, const SettingsScreen(section: SettingsSection.help, coffeeUrl: 'https://example.com'));
         await _open(t, const CriticalScreen(deviceKey: 'peradeniya'));
         await _open(t, const AlertPage(status: FloodStatus.alert, deviceKey: 'hanwella'));
         await t.pumpWidget(const SizedBox());
@@ -197,6 +198,31 @@ void main() {
     await t.tap(find.byType(BackButton));
     await _settle(t);
     expect(find.text('Settings').hitTestable(), findsWidgets);
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the coffee button shows only with a link, and opens it in the browser', (t) async {
+    await _start(t);
+    final opened = <Object?>[];
+    const channel = MethodChannel('plugins.flutter.io/url_launcher');
+    t.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+      opened.add((call.arguments as Map)['url']);
+      return true;
+    });
+    addTearDown(() => t.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, null));
+    await _open(t, const SettingsScreen(section: SettingsSection.help, coffeeUrl: ''));
+    expect(find.text('Buy me a coffee', skipOffstage: false), findsNothing);
+    navigatorKey.currentState!.push(
+      MaterialPageRoute<void>(
+        builder: (_) => const SettingsScreen(section: SettingsSection.help, coffeeUrl: 'https://example.com/tip'),
+      ),
+    );
+    await _settle(t);
+    await t.ensureVisible(find.text('Buy me a coffee'));
+    await _settle(t);
+    await t.tap(find.text('Buy me a coffee'));
+    await _settle(t);
+    expect(opened, ['https://example.com/tip']);
     await t.pumpWidget(const SizedBox());
   });
 
