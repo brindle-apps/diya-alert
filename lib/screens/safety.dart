@@ -56,9 +56,9 @@ class SafetyScreen extends StatelessWidget {
       appBar: AppBar(title: PageTitle(s.t('safety'))),
       body: ListView(padding: Dim.pagePadding, children: [
         SectionTitle(s.t('contacts')),
-        // The flood hotline is the number people need most, so it is the big red one.
+        // The flood hotline is the number people need most, so it is the big one.
         Material(
-          color: Palette.sos,
+          color: Palette.tint,
           borderRadius: BorderRadius.circular(Dim.card),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
@@ -69,14 +69,14 @@ class SafetyScreen extends StatelessWidget {
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(s.t(first.$1),
-                        style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600)),
+                        style: TextStyle(color: Palette.text, fontSize: 16, fontWeight: FontWeight.w600)),
                     Text(first.$2,
-                        style: const TextStyle(
-                            color: Colors.white, fontSize: 36, height: 1.15, fontWeight: FontWeight.w800)),
+                        style: TextStyle(
+                            color: Palette.text, fontSize: 36, height: 1.15, fontWeight: FontWeight.w800)),
                   ]),
                 ),
-                const CircleAvatar(
-                    radius: 26, backgroundColor: Colors.white, child: Icon(Icons.call, color: Palette.sos, size: 26)),
+                CircleAvatar(
+                    radius: 26, backgroundColor: Palette.action, child: const Icon(Icons.call, color: Colors.white, size: 26)),
               ]),
             ),
           ),
