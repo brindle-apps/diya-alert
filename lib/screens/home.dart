@@ -302,7 +302,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               Row(key: _helpKey, crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Expanded(child: _roundButton(Icons.sos, s.t('needHelp'), Palette.sos, _getHelp)),
                 Expanded(
-                  child: _roundButton(Icons.favorite_outline, s.t('tellFamily'), Palette.blue,
+                  child: _roundButton(Icons.favorite_outline, s.t('tellFamily'), Palette.dark ? Palette.action : Palette.blue,
                       () => _send('${s.t('safeText')}\n${s.t('safeSent')} $kAppLink')),
                 ),
               ]),
