@@ -18,7 +18,7 @@ class AppNavBar extends StatelessWidget {
     final s = app.s;
     final items = <(IconData, IconData, String)>[
       (Icons.home_outlined, Icons.home, s.t('navHome')),
-      (Icons.water_outlined, Icons.water, s.t('featureRivers')),
+      (Icons.water_outlined, Icons.water, s.t('navRivers')),
       (Icons.campaign_outlined, Icons.campaign, s.t('navWarnings')),
       (Icons.health_and_safety_outlined, Icons.health_and_safety, s.t('navSafety')),
       (Icons.settings_outlined, Icons.settings, s.t('navSettings')),
