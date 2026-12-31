@@ -374,14 +374,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         ),
       );
 
-  /// A small badge for each level the other raised rivers are at, with how many are at it.
+  /// A small badge for each level the other raised rivers are at, naming the river, or saying
+  /// how many there are, so it can't be read as being about the river in the warning.
   /// They pop in over the bottom edge of the warning, like a notification.
   Widget _otherLevels(List<StationState> states) {
     final s = app.s;
     final others = states.where((e) => e.status != FloodStatus.normal).skip(1).toList();
     final badges = [
       for (final st in FloodStatus.values.reversed.where((e) => e != FloodStatus.normal))
-        if (others.where((e) => e.status == st).length case final n when n > 0)
+        if (others.where((e) => e.status == st).toList() case final at when at.isNotEmpty)
           Material(
             color: st.chip,
             shape: StadiumBorder(side: BorderSide(color: st.strong, width: 1.5)),
@@ -391,7 +392,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 Icon(Icons.notifications_active, size: 15, color: st.onChip),
                 const SizedBox(width: 5),
                 Flexible(
-                  child: Text('${s.status(st)}: $n',
+                  child: Text(
+                      at.length == 1
+                          ? '${at.first.station.riverL}: ${s.status(st)}'
+                          : s.f('otherRivers', {'n': '${at.length}', 's': s.status(st)}),
                       style: TextStyle(color: st.onChip, fontSize: 13, fontWeight: FontWeight.w700)),
                 ),
               ]),
