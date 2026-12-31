@@ -31,7 +31,7 @@ To fill `data/latest.json` for the first time, open the repo's **Actions** tab, 
 
 ## Run it
 
-You need Flutter 3.27 or newer.
+You need Flutter 3.44 or newer.
 
 ```bash
 git clone https://github.com/brindle-apps/diya-alert.git
@@ -101,6 +101,7 @@ lib/
   services/alert_text.dart  wording of a flood alert
   services/notifications.dart  one channel per stage; alarm sound; full-screen intent
   screens/                  welcome, setup, home, detail, critical (action screen), settings
+  services/app_update.dart  asks Google Play for a newer version; Home shows widgets/update_card.dart
   widgets/common.dart       cards, headings, status chip, level bar, chart
 test/parse_test.dart        tests for reading latest.json
 test/alerts_test.dart       what each alert says and when it rings, repeats and stops

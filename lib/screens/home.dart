@@ -10,11 +10,13 @@ import '../data/warnings.dart';
 import '../l10n/place_names.dart';
 import '../services/share_card.dart';
 import '../models/station.dart';
+import '../services/app_update.dart';
 import '../services/monitor.dart';
 import '../services/notifications.dart';
 import '../theme.dart';
 import '../widgets/app_nav_bar.dart';
 import '../widgets/common.dart';
+import '../widgets/update_card.dart';
 import 'critical.dart';
 import 'detail.dart';
 import 'walkthrough.dart';
@@ -33,6 +35,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Timer? _timer;
   bool _notifOff = false;
   bool _tourDue = !app.store.walkthroughSeen;
+  final _update = AppUpdate(app.store);
 
   // Things the guided tour points at.
   final _bannerKey = GlobalKey();
@@ -47,6 +50,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     tourRequest.addListener(_onTourRequest);
     app.addListener(_onAppChanged);
     _refresh();
+    _update.check();
     // While the app is open, check every 5 minutes (the background check runs every 15).
     _timer = Timer.periodic(const Duration(minutes: 5), (_) => _refresh());
   }
@@ -54,6 +58,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   @override
   void dispose() {
     _timer?.cancel();
+    _update.dispose();
     currentTab.removeListener(_onTabChanged);
     tourRequest.removeListener(_onTourRequest);
     app.removeListener(_onAppChanged);
@@ -79,7 +84,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _refresh();
+    if (state != AppLifecycleState.resumed) return;
+    _refresh();
+    _update.check();
   }
 
   Future<void> _refresh() async {
@@ -340,6 +347,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 ],
               ],
               const SizedBox(height: Dim.gap),
+              // Never beside a flood: then the only thing to act on is the water.
+              if (worst.rank < FloodStatus.minor.rank) UpdateCard(_update),
               _tiles(states.length),
               if (_latest case final w?) ...[const SizedBox(height: Dim.gap), _latestWarning(w)],
             ],
