@@ -384,15 +384,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         if (others.where((e) => e.status == st).length case final n when n > 0)
           Material(
             color: st.chip,
-            elevation: 3,
-            shape: StadiumBorder(side: BorderSide(color: st.strong)),
+            shape: StadiumBorder(side: BorderSide(color: st.strong, width: 1.5)),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 Icon(Icons.notifications_active, size: 15, color: st.onChip),
                 const SizedBox(width: 5),
-                Text('${s.status(st)}: $n',
-                    style: TextStyle(color: st.onChip, fontSize: 13, fontWeight: FontWeight.w700)),
+                Flexible(
+                  child: Text('${s.status(st)}: $n',
+                      style: TextStyle(color: st.onChip, fontSize: 13, fontWeight: FontWeight.w700)),
+                ),
               ]),
             ),
           ),
