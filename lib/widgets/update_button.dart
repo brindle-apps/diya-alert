@@ -5,7 +5,7 @@ import '../app_state.dart';
 import '../config.dart';
 import '../services/app_update.dart';
 
-/// The floating "Update" button on Home. Takes no space when there is nothing to update.
+/// The round update button on Home, with a red dot while it waits for a tap. Takes no space when there is nothing to update.
 class UpdateButton extends StatelessWidget {
   final AppUpdate update;
   const UpdateButton(this.update, {super.key});
@@ -30,25 +30,40 @@ class UpdateButton extends StatelessWidget {
             UpdateStage.ready => ('updRestart', update.restart),
             _ => ('updBtn', _start),
           };
-          return FloatingActionButton.extended(
-            heroTag: null,
-            tooltip: stage == UpdateStage.available ? s.t('updTitle') : null,
-            backgroundColor: Palette.action,
-            foregroundColor: Colors.white,
-            onPressed: onPressed,
-            icon: stage == UpdateStage.downloading
-                ? const SizedBox.square(
-                    dimension: 20, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
-                : Icon(stage == UpdateStage.ready ? Icons.restart_alt : Icons.download_rounded),
-            // Shrinks rather than running off a small screen with large text.
-            label: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width - 120),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(s.t(label), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-              ),
+          final button = SizedBox.square(
+            dimension: 52,
+            child: FloatingActionButton(
+              heroTag: null,
+              shape: const CircleBorder(),
+              tooltip: s.t(label), // also what a screen reader says: the button has no word on it
+              backgroundColor: Palette.action,
+              foregroundColor: Colors.white,
+              onPressed: onPressed,
+              child: stage == UpdateStage.downloading
+                  ? const SizedBox.square(
+                      dimension: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
+                  : Icon(stage == UpdateStage.ready ? Icons.restart_alt : Icons.download_rounded),
             ),
           );
+          if (onPressed == null) return button; // nothing to do while it downloads
+          return Stack(clipBehavior: Clip.none, children: [
+            button,
+            PositionedDirectional(
+              top: 0,
+              end: 0,
+              child: IgnorePointer(
+                child: Container(
+                  width: 14,
+                  height: 14,
+                  decoration: BoxDecoration(
+                    color: Palette.sos,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Palette.bg, width: 2),
+                  ),
+                ),
+              ),
+            ),
+          ]);
         },
       );
 }

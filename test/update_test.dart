@@ -126,8 +126,8 @@ void main() {
       expect(find.byType(Text), findsNothing);
       await update.check();
       await t.pump();
-      expect(find.text(app.s.t('updBtn')), findsOneWidget);
-      await t.tap(find.text(app.s.t('updBtn')));
+      expect(find.byTooltip(app.s.t('updBtn')), findsOneWidget);
+      await t.tap(find.byTooltip(app.s.t('updBtn')));
       await t.pump();
       await status(2);
       await t.pump();
@@ -135,7 +135,7 @@ void main() {
       download.complete(null);
       await t.pump();
       await t.pump();
-      await t.tap(find.text(app.s.t('updRestart')));
+      await t.tap(find.byTooltip(app.s.t('updRestart')));
       expect(calls.last, 'completeFlexibleUpdate');
     });
   }
