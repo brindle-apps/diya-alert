@@ -6,6 +6,7 @@ import '../l10n/place_names.dart';
 import '../config.dart';
 import '../models/station.dart';
 import '../services/notifications.dart';
+import '../theme.dart';
 import '../widgets/common.dart';
 
 /// Full-screen "what to do now" page, opened from a Major/Critical alarm or the home card.
@@ -58,7 +59,7 @@ class _CriticalScreenState extends State<CriticalScreen> {
     const pale = Color(0xFFFFD9D9);
 
     Widget step(int n, String text) => Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(bottom: 12),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -82,7 +83,7 @@ class _CriticalScreenState extends State<CriticalScreen> {
       backgroundColor: bg,
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(22, 24, 22, 20),
+          padding: const EdgeInsets.fromLTRB(Dim.page, 24, Dim.page, 24),
           children: [
             Row(
               children: [
@@ -105,23 +106,23 @@ class _CriticalScreenState extends State<CriticalScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 16),
             Text(
               s.action(status),
               style: const TextStyle(color: Colors.white, fontSize: 30, height: 1.25, fontWeight: FontWeight.w800),
             ),
             if (s.lang != 'si') ...[
-              const SizedBox(height: 6),
+              const SizedBox(height: 8),
               const Text(
                 'වහාම උස් ස්ථානයකට යන්න',
                 style: TextStyle(color: pale, fontSize: 17, fontWeight: FontWeight.w600),
               ),
             ],
-            const SizedBox(height: 18),
+            const SizedBox(height: 16),
             if (st != null && st.level != null)
               Container(
                 padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(color: Colors.black26, borderRadius: BorderRadius.circular(16)),
+                decoration: BoxDecoration(color: Colors.black26, borderRadius: BorderRadius.circular(Dim.button)),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -157,11 +158,11 @@ class _CriticalScreenState extends State<CriticalScreen> {
                   ],
                 ),
               ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 16),
             step(1, s.t('step1')),
             step(2, s.t('step2')),
             step(3, s.t('step3')),
-            const SizedBox(height: 18),
+            const SizedBox(height: 16),
             SizedBox(
               width: double.infinity,
               child: FilledButton.icon(
@@ -170,7 +171,7 @@ class _CriticalScreenState extends State<CriticalScreen> {
                   backgroundColor: const Color(0xFF3B0606),
                   foregroundColor: Colors.white,
                   side: const BorderSide(color: Colors.white, width: 3),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Dim.button)),
                 ),
                 icon: const Icon(Icons.notifications_off, size: 26),
                 label: Text(s.t('stopAlarm'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
@@ -181,7 +182,7 @@ class _CriticalScreenState extends State<CriticalScreen> {
                 },
               ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 16),
             SizedBox(
               width: double.infinity,
               child: FilledButton.icon(
@@ -189,7 +190,7 @@ class _CriticalScreenState extends State<CriticalScreen> {
                   minimumSize: const Size.fromHeight(58),
                   backgroundColor: Colors.white,
                   foregroundColor: bg,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Dim.button)),
                 ),
                 icon: const Icon(Icons.place_outlined),
                 label: Text(s.t('shelter'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
@@ -197,18 +198,18 @@ class _CriticalScreenState extends State<CriticalScreen> {
                     _open(Uri.parse('https://www.google.com/maps/search/?api=1&query=safety+centre+near+me')),
               ),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             IntrinsicHeight(
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Expanded(child: _outline(s.t('callHelp'), () => _open(Uri.parse('tel:117')))),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 12),
                   Expanded(child: _outline(s.t('imSafe'), _tellFamily)),
                 ],
               ),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             TextButton(
               onPressed: () => _open(Uri.parse('tel:0112136222')),
               child: Text(
@@ -230,7 +231,7 @@ class _CriticalScreenState extends State<CriticalScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         foregroundColor: Colors.white,
         side: const BorderSide(color: Colors.white, width: 2),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Dim.button)),
       ),
       onPressed: onTap,
       child: Text(

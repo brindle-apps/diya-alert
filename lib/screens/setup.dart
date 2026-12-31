@@ -206,7 +206,7 @@ class _SetupScreenState extends State<SetupScreen> with WidgetsBindingObserver {
         if (!didPop) _confirmDiscard();
       },
       child: Scaffold(
-        appBar: widget.firstRun ? null : AppBar(title: PageTitle(s.t('addRiver'))),
+        appBar: widget.firstRun ? null : AppBar(titleSpacing: 4, title: PageTitle(s.t('addRiver'))),
         body: SafeArea(
           bottom: false,
           child: _error != null
@@ -241,11 +241,11 @@ class _SetupScreenState extends State<SetupScreen> with WidgetsBindingObserver {
     final chosen = all.where((x) => _picked.contains(x.deviceKey)).toList();
     final shown = all.where((x) => _query.isEmpty ? x.region == _region : gaugeMatches(x.river, x.place, _query));
     return ListView(
-      padding: const EdgeInsets.fromLTRB(Dim.page, 16, Dim.page, 24),
+      padding: widget.firstRun ? Dim.pagePadding.copyWith(top: 24) : Dim.pagePadding,
       children: [
         if (widget.firstRun) ...[
           Text(s.t('whereLive'), style: const TextStyle(fontSize: 28, height: 1.25, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           Text(s.t('whereLiveSub'), style: TextStyle(fontSize: 16, height: 1.5, color: Palette.muted)),
           const SizedBox(height: 20),
         ],
@@ -261,7 +261,7 @@ class _SetupScreenState extends State<SetupScreen> with WidgetsBindingObserver {
             foregroundColor: Palette.blue,
           ),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 8),
         Text(s.t('nearMeNote'), style: TextStyle(fontSize: 12, height: 1.4, color: Palette.muted)),
         const SizedBox(height: 16),
         TextField(
@@ -269,7 +269,7 @@ class _SetupScreenState extends State<SetupScreen> with WidgetsBindingObserver {
           onChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
         ),
         if (_query.isEmpty) ...[
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           DropdownButtonFormField<String>(
             value: _region,
             isExpanded: true,
@@ -332,11 +332,7 @@ class _SetupScreenState extends State<SetupScreen> with WidgetsBindingObserver {
                   const SizedBox(height: 8),
                 ],
                 FilledButton(
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size.fromHeight(56),
-                    backgroundColor: Palette.action,
-                    foregroundColor: Colors.white,
-                  ),
+                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
                   onPressed: _picked.isEmpty || _saving ? null : _save,
                   child: _saving
                       ? const SizedBox(
@@ -362,7 +358,7 @@ class _SetupScreenState extends State<SetupScreen> with WidgetsBindingObserver {
     final on = _picked.contains(st.deviceKey);
     final sub = app.s.f('gauge', {'p': st.placeL});
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(bottom: 12),
       child: AppCard(
         padding: EdgeInsets.zero,
         border: on ? Palette.blue : null,

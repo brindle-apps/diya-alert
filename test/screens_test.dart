@@ -8,6 +8,7 @@ import 'package:diya_alert/screens/alert_page.dart';
 import 'package:diya_alert/screens/critical.dart';
 import 'package:diya_alert/screens/detail.dart';
 import 'package:diya_alert/screens/setup.dart';
+import 'package:diya_alert/theme.dart';
 import 'package:diya_alert/widgets/common.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -143,6 +144,49 @@ void main() {
     expect(y(find.text('Peradeniya')), lessThan(y(find.text('Hanwella'))));
     expect(y(find.text('Hanwella')), lessThan(y(find.text('Ratnapura'))));
     await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('titles and cards share one left edge on every tab, in both modes', (t) async {
+    for (final dark in [false, true]) {
+      await _start(t, dark: dark);
+      for (final tab in [0, 1, 2, 3]) {
+        currentTab.value = tab;
+        await _settle(t);
+        expect(t.getTopLeft(find.byType(PageTitle).hitTestable().first).dx, Dim.page, reason: 'title, tab $tab');
+        for (final e in find.byType(AppCard).hitTestable().evaluate()) {
+          final box = e.renderObject! as RenderBox;
+          expect(box.localToGlobal(Offset.zero).dx, Dim.page, reason: 'card, tab $tab');
+          expect(box.size.width, 360 - 2 * Dim.page, reason: 'card width, tab $tab');
+        }
+      }
+      await t.pumpWidget(const SizedBox());
+    }
+  });
+
+  test('colours are easy to read in light and dark', () {
+    double contrast(Color a, Color b) {
+      final x = a.computeLuminance() + 0.05, y = b.computeLuminance() + 0.05;
+      return x > y ? x / y : y / x;
+    }
+
+    addTearDown(() => Palette.dark = false);
+    for (final dark in [false, true]) {
+      Palette.dark = dark;
+      final surfaces = [Palette.bg, Palette.card, Palette.raised];
+      for (final bg in surfaces) {
+        for (final fg in [Palette.text, Palette.muted, Palette.blue]) {
+          expect(contrast(fg, bg), greaterThanOrEqualTo(4.5), reason: 'dark=$dark $fg on $bg');
+        }
+      }
+      for (final bg in [Palette.action, Palette.sos, Palette.safe]) {
+        expect(contrast(Colors.white, bg), greaterThanOrEqualTo(4.5), reason: 'dark=$dark white on $bg');
+      }
+      expect(contrast(Palette.blue, Palette.tint), greaterThanOrEqualTo(4.5), reason: 'dark=$dark tint');
+      for (final st in FloodStatus.values.where((e) => e != FloodStatus.critical)) {
+        expect(contrast(st.ink, st.chip), greaterThanOrEqualTo(4.5), reason: 'dark=$dark $st chip');
+        expect(contrast(st.ink, Palette.card), greaterThanOrEqualTo(4.5), reason: 'dark=$dark $st on card');
+      }
+    }
   });
 
   test('level bar marker sits in the block of the stage the river is at', () {

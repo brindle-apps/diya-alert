@@ -89,14 +89,14 @@ class SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
+        padding: const EdgeInsets.only(bottom: 12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Semantics(
             header: true,
             child: Text(text, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Palette.text)),
           ),
           if (sub != null) ...[
-            const SizedBox(height: 2),
+            const SizedBox(height: 4),
             Text(sub!, style: TextStyle(fontSize: 13, height: 1.4, color: Palette.muted)),
           ],
         ]),
@@ -185,7 +185,7 @@ class LevelBar extends StatelessWidget {
                     child: Container(
                       decoration: BoxDecoration(
                         // The current stage is solid, the others pale.
-                        color: stops[i].$2.strong.withValues(alpha: stops[i].$2 == now ? 1 : 0.3),
+                        color: stops[i].$2.strong.withValues(alpha: stops[i].$2 == now ? 1 : (Palette.dark ? 0.4 : 0.3)),
                         borderRadius: BorderRadius.horizontal(
                           left: Radius.circular(i == 0 ? 6 : 2),
                           right: Radius.circular(i == stops.length - 1 ? 6 : 2),

@@ -5,6 +5,7 @@ import '../app_state.dart';
 import '../l10n/place_names.dart';
 import '../config.dart';
 import '../models/station.dart';
+import '../theme.dart';
 import '../widgets/common.dart';
 
 /// Page opened by tapping an Alert or Minor notification: coloured band, the river,
@@ -50,16 +51,16 @@ class _AlertPageState extends State<AlertPage> {
                 Container(
                   width: double.infinity,
                   color: status.chip,
-                  padding: EdgeInsets.fromLTRB(24, MediaQuery.of(context).padding.top + 28, 24, 24),
+                  padding: EdgeInsets.fromLTRB(Dim.page, MediaQuery.of(context).padding.top + 24, Dim.page, 24),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       CircleAvatar(
                         radius: 28,
-                        backgroundColor: status.strong,
-                        child: const Icon(Icons.warning_amber_rounded, color: Colors.white, size: 30),
+                        backgroundColor: status.ink,
+                        child: Icon(Icons.warning_amber_rounded, color: status.chip, size: 30),
                       ),
-                      const SizedBox(height: 14),
+                      const SizedBox(height: 16),
                       Text(
                         s.status(status).toUpperCase(),
                         style: TextStyle(
@@ -79,7 +80,7 @@ class _AlertPageState extends State<AlertPage> {
                 ),
                 if (st != null)
                   Padding(
-                    padding: const EdgeInsets.all(24),
+                    padding: const EdgeInsets.all(Dim.page),
                     child: AppCard(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -108,7 +109,7 @@ class _AlertPageState extends State<AlertPage> {
           SafeArea(
             top: false,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 12, 24, 16),
+              padding: const EdgeInsets.fromLTRB(Dim.page, 12, Dim.page, 16),
               child: Column(
                 children: [
                   SizedBox(
@@ -123,7 +124,7 @@ class _AlertPageState extends State<AlertPage> {
                       child: Text(s.t('ok'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                     ),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 12),
                   SizedBox(
                     width: double.infinity,
                     child: OutlinedButton(

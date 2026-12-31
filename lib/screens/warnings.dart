@@ -65,7 +65,7 @@ class _WarningsScreenState extends State<WarningsScreen> {
         onTap: () => launchUrl(Uri.parse(w.pdf), mode: LaunchMode.externalApplication),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           IconBadge(ended ? Icons.task_alt : Icons.warning_amber_rounded, color: tone.ink, background: tone.chip),
-          const SizedBox(width: 14),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(w.title, style: const TextStyle(fontSize: 16, height: 1.35, fontWeight: FontWeight.w700)),
@@ -109,9 +109,9 @@ class _WarningsScreenState extends State<WarningsScreen> {
           builder: (context, snap) {
             if (!snap.hasData) return const Center(child: CircularProgressIndicator());
             final (list, rivers) = snap.data!;
-            return ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 24), children: [
+            return ListView(padding: Dim.pagePadding, children: [
               Text(s.t('warningsSub'), style: TextStyle(color: Palette.muted, height: 1.4)),
-              const SizedBox(height: 14),
+              const SizedBox(height: 16),
               if (list.isEmpty)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 40),

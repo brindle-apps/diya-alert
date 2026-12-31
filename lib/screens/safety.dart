@@ -42,8 +42,8 @@ class SafetyScreen extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 6),
                   child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Padding(padding: const EdgeInsets.only(top: 2), child: Icon(Icons.check, size: 18, color: tone.ink)),
-                    const SizedBox(width: 10),
+                    SizedBox(width: 40, height: 22, child: Icon(Icons.check, size: 20, color: tone.ink)),
+                    const SizedBox(width: 12),
                     Expanded(child: Text(s.t(k), style: const TextStyle(fontSize: 15, height: 1.45))),
                   ]),
                 ),
@@ -54,7 +54,7 @@ class SafetyScreen extends StatelessWidget {
     final (first, others) = (contacts.first, contacts.skip(1).toList());
     return Scaffold(
       appBar: AppBar(title: PageTitle(s.t('safety'))),
-      body: ListView(padding: const EdgeInsets.fromLTRB(Dim.page, 8, Dim.page, 24), children: [
+      body: ListView(padding: Dim.pagePadding, children: [
         SectionTitle(s.t('contacts')),
         // The flood hotline is the number people need most, so it is the big red one.
         Material(
@@ -64,7 +64,7 @@ class SafetyScreen extends StatelessWidget {
           child: InkWell(
             onTap: () => _call(context, first.$2),
             child: Padding(
-              padding: const EdgeInsets.all(18),
+              padding: const EdgeInsets.all(16),
               child: Row(children: [
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -86,7 +86,7 @@ class SafetyScreen extends StatelessWidget {
           padding: EdgeInsets.zero,
           child: Column(children: [
             for (final c in others) ...[
-              if (c != others.first) const Divider(indent: 16),
+              if (c != others.first) const Divider(),
               ListTile(
                 minVerticalPadding: 12,
                 title: Text(s.t(c.$1)),

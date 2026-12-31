@@ -6,6 +6,7 @@ import 'app_state.dart';
 /// Colours live in [Palette] and follow light/dark.
 class Dim {
   static const page = 20.0; // side margin of every screen
+  static const pagePadding = EdgeInsets.fromLTRB(page, 8, page, 24); // scrolling content of every screen
   static const gap = 12.0; // between cards
   static const section = 24.0; // between groups
   static const card = 18.0; // card corner
@@ -27,8 +28,8 @@ ThemeData buildTheme() {
         onSurface: Palette.text,
         onSurfaceVariant: Palette.muted,
         outlineVariant: Palette.line,
-        surfaceContainerLow: Palette.card, // bottom sheets
-        surfaceContainerHigh: Palette.card, // dialogs
+        surfaceContainerLow: Palette.raised, // bottom sheets
+        surfaceContainerHigh: Palette.raised, // dialogs
         surfaceTint: Colors.transparent,
       );
   final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(Dim.button));
@@ -50,9 +51,14 @@ ThemeData buildTheme() {
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: false,
+      // The title starts on the same line as the cards, and the last icon ends on it.
+      titleSpacing: Dim.page,
+      actionsPadding: const EdgeInsets.only(right: 8),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
+        backgroundColor: Palette.action,
+        foregroundColor: Colors.white,
         minimumSize: const Size(64, 48),
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
         shape: shape,
@@ -76,6 +82,9 @@ ThemeData buildTheme() {
       focusedBorder: field(Palette.blue, 2),
     ),
     listTileTheme: ListTileThemeData(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      horizontalTitleGap: 12,
+      minLeadingWidth: 40,
       iconColor: Palette.muted,
       titleTextStyle: body.copyWith(fontSize: 16, fontWeight: FontWeight.w600, color: Palette.text),
       subtitleTextStyle: body.copyWith(fontSize: 14, height: 1.4, color: Palette.muted),

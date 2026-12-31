@@ -110,7 +110,7 @@ class Notifier {
       FloodStatus.minor => '🟠',
       _ => '🔴',
     };
-    final hex = '#${(status.strong.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
+    final hex = '#${(status.strongFor(dark: false).toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
     final stageKey = status == FloodStatus.alert ? 'alert' : status == FloodStatus.minor ? 'minor' : 'major';
     final plainTitle = '$dot $title';
     final htmlTitle = '<b><font color="$hex">$dot $title</font></b>';
@@ -130,7 +130,7 @@ class Notifier {
         // No buttons: Minor and above cannot be swiped away, so the only way to stop them is to
         // tap the notification, which opens the alert page.
         additionalFlags: loud ? _insistent : null,
-        color: status.strong,
+        color: status.strongFor(dark: false),
         styleInformation: BigTextStyleInformation(body, contentTitle: htmlTitle, htmlFormatContentTitle: true),
         ticker: plainTitle,
       ),

@@ -27,13 +27,13 @@ extension FloodStatusX on FloodStatus {
   Color get ink {
     switch (this) {
       case FloodStatus.normal:
-        return Palette.dark ? const Color(0xFF7FD6A3) : const Color(0xFF1E6B45);
+        return Palette.dark ? const Color(0xFF7BE0AE) : const Color(0xFF1E6B45);
       case FloodStatus.alert:
-        return Palette.dark ? const Color(0xFFF2D56B) : const Color(0xFF6B4A00);
+        return Palette.dark ? const Color(0xFFFFD773) : const Color(0xFF6B4A00);
       case FloodStatus.minor:
-        return Palette.dark ? const Color(0xFFFFB27A) : const Color(0xFF8A3A00);
+        return Palette.dark ? const Color(0xFFFFB68A) : const Color(0xFF8A3A00);
       case FloodStatus.major:
-        return Palette.dark ? const Color(0xFFFF9C9C) : const Color(0xFFA31818);
+        return Palette.dark ? const Color(0xFFFFAAAA) : const Color(0xFFA31818);
       case FloodStatus.critical:
         return Colors.white;
     }
@@ -42,29 +42,32 @@ extension FloodStatusX on FloodStatus {
   Color get chip {
     switch (this) {
       case FloodStatus.normal:
-        return Palette.dark ? const Color(0xFF123524) : const Color(0xFFDDF3E6);
+        return Palette.dark ? const Color(0xFF0F3B2C) : const Color(0xFFDDF3E6);
       case FloodStatus.alert:
-        return Palette.dark ? const Color(0xFF3A3210) : const Color(0xFFFFF1C7);
+        return Palette.dark ? const Color(0xFF43320C) : const Color(0xFFFFF1C7);
       case FloodStatus.minor:
-        return Palette.dark ? const Color(0xFF3E2614) : const Color(0xFFFFE3CF);
+        return Palette.dark ? const Color(0xFF4A2812) : const Color(0xFFFFE3CF);
       case FloodStatus.major:
-        return Palette.dark ? const Color(0xFF3F1B1B) : const Color(0xFFFDE2E2);
+        return Palette.dark ? const Color(0xFF4A1A22) : const Color(0xFFFDE2E2);
       case FloodStatus.critical:
         return const Color(0xFF8E0E0E);
     }
   }
 
-  /// Strong colour for bars, lines and borders.
-  Color get strong {
+  /// Strong colour for bars, lines and borders; brighter in dark mode. Not for text or behind text.
+  Color get strong => strongFor(dark: Palette.dark);
+
+  /// Notifications use the light one always: they sit on the phone's own background.
+  Color strongFor({required bool dark}) {
     switch (this) {
       case FloodStatus.normal:
-        return const Color(0xFF2E9E62);
+        return dark ? const Color(0xFF35B880) : const Color(0xFF2E9E62);
       case FloodStatus.alert:
-        return const Color(0xFFD9A400);
+        return dark ? const Color(0xFFF5BC2F) : const Color(0xFFD9A400);
       case FloodStatus.minor:
-        return const Color(0xFFE06A10);
+        return dark ? const Color(0xFFFF8A3D) : const Color(0xFFE06A10);
       case FloodStatus.major:
-        return const Color(0xFFC21F1F);
+        return dark ? const Color(0xFFF2555A) : const Color(0xFFC21F1F);
       case FloodStatus.critical:
         return const Color(0xFF8E0E0E);
     }

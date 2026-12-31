@@ -34,6 +34,7 @@ class _DetailScreenState extends State<DetailScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        titleSpacing: 4,
         actions: [
           if (level != null)
             IconButton(
@@ -58,7 +59,7 @@ class _DetailScreenState extends State<DetailScreen> {
       ),
       body: RefreshIndicator(
         onRefresh: _reload,
-        child: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 24), children: [
+        child: ListView(padding: Dim.pagePadding, children: [
           AppCard(
             border: _st.status == FloodStatus.normal ? null : _st.status.strong,
             borderWidth: _st.status == FloodStatus.normal ? 1 : 2,
@@ -72,7 +73,7 @@ class _DetailScreenState extends State<DetailScreen> {
                   if (level != null) TrendLabel(_st.ratePerHour),
                 ],
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
               Text(s.t('nowLabel'), style: TextStyle(fontSize: 13, color: Palette.muted)),
               LevelText(level, size: 44),
               Text(
@@ -80,14 +81,14 @@ class _DetailScreenState extends State<DetailScreen> {
                 style: TextStyle(fontSize: 13, color: Palette.muted),
               ),
               if (level != null) ...[
-                const SizedBox(height: 14),
+                const SizedBox(height: 16),
                 LevelBar(station: station, level: level),
               ],
             ]),
           ),
           const SizedBox(height: Dim.section),
           SectionTitle(s.t('lastReadings')),
-          AppCard(padding: const EdgeInsets.fromLTRB(14, 10, 14, 12), child: LevelChart(_st)),
+          AppCard(padding: const EdgeInsets.all(16), child: LevelChart(_st)),
           const SizedBox(height: Dim.section),
           SectionTitle(s.t('whatLevelsMean')),
           AppCard(
@@ -105,12 +106,12 @@ class _DetailScreenState extends State<DetailScreen> {
                       height: 40,
                       decoration: BoxDecoration(color: l.status.strong, borderRadius: BorderRadius.circular(3)),
                     ),
-                    const SizedBox(width: 14),
+                    const SizedBox(width: 12),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text('${s.status(l.status)} · ${l.value} m',
                             style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: l.status.ink)),
-                        const SizedBox(height: 2),
+                        const SizedBox(height: 4),
                         Text(s.action(l.status), style: TextStyle(height: 1.4, color: Palette.text)),
                       ]),
                     ),

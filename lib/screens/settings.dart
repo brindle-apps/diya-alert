@@ -86,11 +86,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const IconBadge(Icons.family_restroom),
-          const SizedBox(width: 16),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(s.t('familyLabel'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-              const SizedBox(height: 2),
+              const SizedBox(height: 4),
               Text(s.t('familyHelp'), style: TextStyle(fontSize: 14, height: 1.4, color: Palette.muted)),
             ]),
           ),
@@ -108,9 +108,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
           ]),
         const SizedBox(height: 8),
-        Wrap(spacing: 8, runSpacing: 8, children: [
+        Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           OutlinedButton.icon(
               onPressed: _fromContacts, icon: const Icon(Icons.contacts_outlined), label: Text(s.t('familyContacts'))),
+          const SizedBox(height: 8),
           OutlinedButton.icon(onPressed: _typeNumber, icon: const Icon(Icons.add), label: Text(s.t('familyType'))),
         ]),
       ]),
@@ -128,17 +129,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
       );
 
   Widget _stage(FloodStatus st, String sub, bool? value, ValueChanged<bool>? onChanged) => ListTile(
-        leading: Container(
-            width: 6,
-            height: 40,
-            decoration: BoxDecoration(color: st.strong, borderRadius: BorderRadius.circular(3))),
+        leading: IconBadge(
+            switch (st) {
+              FloodStatus.alert => Icons.notifications_none,
+              FloodStatus.minor => Icons.notifications_active_outlined,
+              _ => Icons.campaign_outlined,
+            },
+            color: st.ink,
+            background: st.chip),
         title: Text(app.s.status(st), style: const TextStyle(fontWeight: FontWeight.w700)),
         // "Always on" sits under the text, not beside it: with large phone fonts a side label
         // squeezed the words into a narrow column.
         subtitle: value == null
             ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(sub),
-                const SizedBox(height: 2),
+                const SizedBox(height: 4),
                 Text(app.s.t('alwaysOn'),
                     style: TextStyle(color: Palette.blue, fontWeight: FontWeight.w700)),
               ])
@@ -206,12 +211,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     return Scaffold(
       appBar: AppBar(title: PageTitle(s.t('settings'))),
-      body: ListView(padding: const EdgeInsets.fromLTRB(Dim.page, 4, Dim.page, 24), children: [
+      body: ListView(padding: Dim.pagePadding, children: [
         SectionTitle(s.t('language')),
         SizedBox(width: double.infinity, child: languages),
         const SizedBox(height: Dim.section),
         Padding(
-          padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
+          padding: const EdgeInsets.only(bottom: 12),
           child: Text(s.t('settingsIntro'), style: TextStyle(color: Palette.muted, height: 1.5)),
         ),
         _group([
@@ -226,19 +231,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _stage(FloodStatus.major, s.t('stageMajorSub'), null, null),
         ]),
         SectionTitle(s.t('sendTest')),
-        Wrap(spacing: 8, runSpacing: 8, children: [
-          for (final st in const [FloodStatus.alert, FloodStatus.minor, FloodStatus.major])
-            OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(
-                foregroundColor: st.ink,
-                backgroundColor: st.chip,
-                side: BorderSide(color: st.strong),
+        // Three equal buttons in one row, whatever the language.
+        IntrinsicHeight(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            for (final st in const [FloodStatus.alert, FloodStatus.minor, FloodStatus.major]) ...[
+              if (st != FloodStatus.alert) const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: st.ink,
+                    backgroundColor: st.chip,
+                    side: BorderSide(color: st.strong),
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+                  ),
+                  onPressed: () => _test(st),
+                  child: Column(children: [
+                    const Icon(Icons.volume_up_outlined, size: 24),
+                    const SizedBox(height: 4),
+                    Text(s.status(st), textAlign: TextAlign.center),
+                  ]),
+                ),
               ),
-              onPressed: () => _test(st),
-              icon: const Icon(Icons.volume_up_outlined, size: 20),
-              label: Text(s.status(st)),
-            ),
-        ]),
+            ],
+          ]),
+        ),
         const SizedBox(height: Dim.section),
         _group([
           SwitchListTile(

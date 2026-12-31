@@ -141,7 +141,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         context: context,
         showDragHandle: true,
         builder: (ctx) => SafeArea(
-          child: Padding(padding: const EdgeInsets.fromLTRB(20, 4, 20, 24), child: _messageButtons(ctx, text)),
+          child: Padding(padding: Dim.pagePadding, child: _messageButtons(ctx, text)),
         ),
       );
 
@@ -149,7 +149,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Future<void> _getHelp() {
     final s = app.s;
     Widget call(String label, String number) => Padding(
-          padding: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.only(bottom: 12),
           child: FilledButton.icon(
             style: FilledButton.styleFrom(
               minimumSize: const Size.fromHeight(56),
@@ -170,10 +170,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
             Text(s.t('getHelp'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-            const SizedBox(height: 14),
+            const SizedBox(height: 16),
             call(s.t('call117'), '117'),
             call(s.t('call1990'), '1990'),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             Text(s.t('msgFamily'), style: TextStyle(color: Palette.muted)),
             const SizedBox(height: 12),
             _messageButtons(ctx, '${s.t('helpText')}\n${s.t('safeSent')} $kAppLink'),
@@ -255,16 +255,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         // Not a lazy list: the tour needs every control to exist.
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+          padding: Dim.pagePadding,
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           if (_error != null) _banner(Icons.cloud_off, _error!, FloodStatus.major.chip, FloodStatus.major.ink),
-          if (_error != null && states != null) const SizedBox(height: 10),
+          if (_error != null && states != null) const SizedBox(height: 12),
           if (states == null && _error == null)
             const Padding(padding: EdgeInsets.all(48), child: Center(child: CircularProgressIndicator())),
           if (states != null) ...[
             if (_newest(states) case final at? when DateTime.now().difference(at).inHours >= 6) ...[
               _banner(Icons.schedule, s.f('staleWarn', {'t': _fmtTime(at)}), FloodStatus.alert.chip, FloodStatus.alert.ink),
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
             ],
             KeyedSubtree(key: _bannerKey, child: _hero(states, worst)),
             const SizedBox(height: Dim.gap),
@@ -282,7 +282,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   icon: const Icon(Icons.sos, size: 28),
                   label: Text(s.t('needHelp'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 12),
                 FilledButton.icon(
                   style: FilledButton.styleFrom(
                     minimumSize: const Size.fromHeight(52),
@@ -297,7 +297,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               const SizedBox(height: Dim.gap),
             ],
             Padding(
-              padding: const EdgeInsets.fromLTRB(4, 4, 0, 8),
+              padding: const EdgeInsets.only(top: 4, bottom: 4),
               child: Row(children: [
                 Expanded(
                   child: Text(s.t('myRivers'),
@@ -305,6 +305,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 ),
                 TextButton.icon(
                   key: _editKey,
+                  // No space on the right, so the word ends in line with the cards.
+                  style: TextButton.styleFrom(padding: const EdgeInsets.only(left: 12)),
                   onPressed: _changeRivers,
                   icon: const Icon(Icons.edit_outlined, size: 18),
                   label: Text(s.t('edit'), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
@@ -386,7 +388,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           backgroundColor: worst.ink,
           child: Icon(calm ? Icons.check_rounded : Icons.warning_amber_rounded, size: 28, color: worst.chip),
         ),
-        const SizedBox(width: 14),
+        const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             // The most serious river is large, the others smaller below it.
@@ -408,11 +410,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Widget _banner(IconData icon, String text, Color bg, Color fg) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(14)),
         child: Row(children: [
           Icon(icon, color: fg, size: 20),
-          const SizedBox(width: 10),
+          const SizedBox(width: 12),
           Expanded(child: Text(text, style: TextStyle(color: fg, fontWeight: FontWeight.w600, fontSize: 14))),
         ]),
       );
@@ -459,13 +461,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               ConstrainedBox(constraints: const BoxConstraints(maxWidth: 150), child: StatusChip(status)),
             ],
           ]),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           if (level != null) ...[
             Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 12, runSpacing: 2, children: [
               LevelText(level),
               TrendLabel(st.ratePerHour),
             ]),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             LevelBar(station: station, level: level),
             const SizedBox(height: 12),
           ],
@@ -478,7 +480,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           const SizedBox(height: 8),
           Row(children: [
             Icon(Icons.schedule, size: 15, color: Palette.muted),
-            const SizedBox(width: 5),
+            const SizedBox(width: 4),
             Expanded(
               child: Text(st.latest == null ? '' : '${s.t('updated')} ${ago(st.latest!.time)}',
                   style: TextStyle(fontSize: 13, color: Palette.muted)),
@@ -486,11 +488,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             Icon(Icons.chevron_right, size: 20, color: Palette.muted),
           ]),
           if (danger) ...[
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             SizedBox(
               width: double.infinity,
               child: FilledButton(
-                style: FilledButton.styleFrom(backgroundColor: status.strong, foregroundColor: Colors.white),
+                style: FilledButton.styleFrom(backgroundColor: Palette.sos, foregroundColor: Colors.white),
                 onPressed: () => Navigator.of(context)
                     .push(MaterialPageRoute(builder: (_) => CriticalScreen(deviceKey: station.deviceKey))),
                 child: Text(s.t('whatToDo')),

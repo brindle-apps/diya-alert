@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../app_state.dart';
+import '../theme.dart';
 
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key});
@@ -9,7 +10,7 @@ class WelcomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = app.s;
     Widget langButton(String label, String sub, String code, {bool primary = false}) => Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(bottom: 12),
       child: SizedBox(
         width: double.infinity,
         child: OutlinedButton(
@@ -19,7 +20,7 @@ class WelcomeScreen extends StatelessWidget {
             foregroundColor: primary ? Palette.navy : Colors.white,
             side: BorderSide(color: primary ? Colors.white : const Color(0xFF6F8BB0), width: 2),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           ),
           onPressed: () => app.setLanguage(code),
           child: Row(
@@ -42,7 +43,7 @@ class WelcomeScreen extends StatelessWidget {
         // Fills the screen, and scrolls when large text needs more room.
         child: LayoutBuilder(
           builder: (context, box) => SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(28, 40, 28, 24),
+            padding: const EdgeInsets.fromLTRB(Dim.page, 40, Dim.page, 24),
             child: ConstrainedBox(
               constraints: BoxConstraints(minHeight: box.maxHeight - 64),
               child: IntrinsicHeight(
