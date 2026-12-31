@@ -16,7 +16,7 @@ import '../services/notifications.dart';
 import '../theme.dart';
 import '../widgets/app_nav_bar.dart';
 import '../widgets/common.dart';
-import '../widgets/update_card.dart';
+import '../widgets/update_button.dart';
 import 'critical.dart';
 import 'detail.dart';
 import 'walkthrough.dart';
@@ -35,7 +35,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Timer? _timer;
   bool _notifOff = false;
   bool _tourDue = !app.store.walkthroughSeen;
-  final _update = AppUpdate(app.store);
+  final _update = AppUpdate();
 
   // Things the guided tour points at.
   final _bannerKey = GlobalKey();
@@ -291,7 +291,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         ],
       ),
       body: Column(children: [
-        Expanded(child: RefreshIndicator(
+        Expanded(child: Stack(children: [RefreshIndicator(
         onRefresh: _refresh,
         // Not a lazy list: the tour needs every control to exist.
         child: SingleChildScrollView(
@@ -347,15 +347,22 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 ],
               ],
               const SizedBox(height: Dim.gap),
-              // Never beside a flood: then the only thing to act on is the water.
-              if (worst.rank < FloodStatus.minor.rank) UpdateCard(_update),
               _tiles(states.length),
               if (_latest case final w?) ...[const SizedBox(height: Dim.gap), _latestWarning(w)],
+              ValueListenableBuilder(
+                valueListenable: _update.stage,
+                builder: (context, stage, _) =>
+                    SizedBox(height: stage == UpdateStage.none ? 0 : UpdateButton.clearance),
+              ),
             ],
           ],
           ]),
         ),
-      )),
+      ),
+          // Never beside a flood: then the only thing to act on is the water.
+          if (!levels && states != null && worst.rank < FloodStatus.minor.rank)
+            PositionedDirectional(end: Dim.page, bottom: 16, child: UpdateButton(_update)),
+        ])),
         if (!levels) _dock(others, worst),
       ]),
     );

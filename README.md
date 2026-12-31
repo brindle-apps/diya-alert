@@ -101,7 +101,7 @@ lib/
   services/alert_text.dart  wording of a flood alert
   services/notifications.dart  one channel per stage; alarm sound; full-screen intent
   screens/                  welcome, setup, home, detail, critical (action screen), settings
-  services/app_update.dart  asks Google Play for a newer version; Home shows widgets/update_card.dart
+  services/app_update.dart  asks Google Play for a newer version; Home shows widgets/update_button.dart
   widgets/common.dart       cards, headings, status chip, level bar, chart
 test/parse_test.dart        tests for reading latest.json
 test/alerts_test.dart       what each alert says and when it rings, repeats and stops

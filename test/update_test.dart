@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:diya_alert/app_state.dart';
 import 'package:diya_alert/data/store.dart';
 import 'package:diya_alert/services/app_update.dart';
-import 'package:diya_alert/widgets/update_card.dart';
+import 'package:diya_alert/widgets/update_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -43,7 +43,7 @@ void main() {
   setUp(() async {
     SharedPreferences.setMockInitialValues({'lang': 'en'});
     app = AppState(await Store.open());
-    update = AppUpdate(app.store);
+    update = AppUpdate();
   });
   tearDown(() {
     messenger.setMockMethodCallHandler(_play, null);
@@ -59,19 +59,8 @@ void main() {
     expect(update.stage.value, UpdateStage.none);
   });
 
-  test('"Not now" hides that version only', () async {
+  test('offers a newer version', () async {
     play((_) => _answer());
-    await update.check();
-    expect(update.stage.value, UpdateStage.available);
-    await update.later();
-    await update.check();
-    expect(update.stage.value, UpdateStage.none);
-    play((_) => _answer(version: 51));
-    await update.check();
-    expect(update.stage.value, UpdateStage.available);
-    await update.later();
-    await app.store.p.setInt(
-        'update_later_at', DateTime.now().subtract(AppUpdate.snooze).millisecondsSinceEpoch);
     await update.check();
     expect(update.stage.value, UpdateStage.available);
   });
@@ -82,12 +71,11 @@ void main() {
     expect(update.stage.value, UpdateStage.ready);
   });
 
-  test('declining on the Play dialog counts as "Not now"', () async {
+  test('declining on the Play dialog keeps the button', () async {
     play((m) => m == 'checkForUpdate' ? _answer() : throw PlatformException(code: 'USER_DENIED_UPDATE'));
     await update.check();
     expect(await update.start(), isTrue);
-    await update.check();
-    expect(update.stage.value, UpdateStage.none);
+    expect(update.stage.value, UpdateStage.available);
   });
 
   test('a failed or refused update asks for the store page', () async {
@@ -116,7 +104,7 @@ void main() {
   });
 
   for (final lang in ['en', 'si', 'ta']) {
-    testWidgets('the card walks through the update and fits: $lang', (t) async {
+    testWidgets('the button walks through the update and fits: $lang', (t) async {
       t.view.physicalSize = const Size(320, 640);
       t.view.devicePixelRatio = 1;
       t.platformDispatcher.textScaleFactorTestValue = 1.3;
@@ -134,16 +122,16 @@ void main() {
         };
       });
       await app.store.setLanguage(lang);
-      await t.pumpWidget(MaterialApp(home: Scaffold(body: SingleChildScrollView(child: UpdateCard(update)))));
+      await t.pumpWidget(MaterialApp(home: Scaffold(body: Center(child: UpdateButton(update)))));
       expect(find.byType(Text), findsNothing);
       await update.check();
       await t.pump();
-      expect(find.text(app.s.t('updTitle')), findsOneWidget);
+      expect(find.text(app.s.t('updBtn')), findsOneWidget);
       await t.tap(find.text(app.s.t('updBtn')));
       await t.pump();
       await status(2);
       await t.pump();
-      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
       download.complete(null);
       await t.pump();
       await t.pump();
