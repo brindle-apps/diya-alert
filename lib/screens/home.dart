@@ -374,34 +374,41 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         ),
       );
 
-  /// One box for each level the other raised rivers are at, with how many are at it.
+  /// A small badge for each level the other raised rivers are at, with how many are at it.
+  /// They pop in over the bottom edge of the warning, like a notification.
   Widget _otherLevels(List<StationState> states) {
     final s = app.s;
     final others = states.where((e) => e.status != FloodStatus.normal).skip(1).toList();
-    final boxes = [
+    final badges = [
       for (final st in FloodStatus.values.reversed.where((e) => e != FloodStatus.normal))
         if (others.where((e) => e.status == st).length case final n when n > 0)
-          Expanded(
-            child: Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: st.chip,
-                borderRadius: BorderRadius.circular(Dim.button),
-                border: Border.all(color: st.strong),
-              ),
-              child: Text('${s.status(st)}: $n',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: st.onChip, fontSize: 14, fontWeight: FontWeight.w700)),
+          Material(
+            color: st.chip,
+            elevation: 3,
+            shape: StadiumBorder(side: BorderSide(color: st.strong)),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(Icons.notifications_active, size: 15, color: st.onChip),
+                const SizedBox(width: 5),
+                Text('${s.status(st)}: $n',
+                    style: TextStyle(color: st.onChip, fontSize: 13, fontWeight: FontWeight.w700)),
+              ]),
             ),
           ),
     ];
-    if (boxes.isEmpty) return const SizedBox();
-    return Padding(
-      padding: const EdgeInsets.only(top: 8),
-      child: IntrinsicHeight(
-        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          for (final (i, box) in boxes.indexed) ...[if (i > 0) const SizedBox(width: 8), box],
-        ]),
+    if (badges.isEmpty) return const SizedBox();
+    return Transform.translate(
+      offset: const Offset(0, -12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0.5, end: 1),
+          duration: const Duration(milliseconds: 600),
+          curve: Curves.elasticOut,
+          builder: (_, v, child) => Transform.scale(scale: v, alignment: Alignment.centerRight, child: child),
+          child: Wrap(alignment: WrapAlignment.end, spacing: 8, runSpacing: 6, children: badges),
+        ),
       ),
     );
   }
