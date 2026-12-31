@@ -65,87 +65,101 @@ class _CriticalScreenState extends State<CriticalScreen> {
         children: [
           CircleAvatar(
             radius: 13,
-            backgroundColor: Colors.white,
+            backgroundColor: bg,
             child: Text(
               '$n',
-              style: TextStyle(color: bg, fontWeight: FontWeight.w800, fontSize: 14),
+              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 14),
             ),
           ),
           const SizedBox(width: 12),
           Expanded(
-            child: Text(text, style: const TextStyle(color: Colors.white, fontSize: 16, height: 1.4)),
+            child: Text(text, style: TextStyle(color: Palette.text, fontSize: 16, height: 1.4)),
           ),
         ],
       ),
     );
 
     return Scaffold(
-      backgroundColor: bg,
+      // Red marks the warning itself; the steps and buttons sit on a calm background.
+      backgroundColor: Palette.bg,
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(Dim.page, 24, Dim.page, 24),
+          padding: const EdgeInsets.fromLTRB(Dim.page, 16, Dim.page, 24),
           children: [
-            Row(
-              children: [
-                CircleAvatar(
-                  radius: 26,
-                  backgroundColor: Colors.white,
-                  child: Icon(Icons.warning_amber_rounded, color: bg, size: 30),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    s.status(status).toUpperCase(),
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 1.2,
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(Dim.card)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 26,
+                      backgroundColor: Colors.white,
+                      child: Icon(Icons.warning_amber_rounded, color: bg, size: 30),
                     ),
-                  ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        s.status(status).toUpperCase(),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1.2,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            Text(
-              s.action(status),
-              style: const TextStyle(color: Colors.white, fontSize: 30, height: 1.25, fontWeight: FontWeight.w800),
-            ),
-            if (s.lang != 'si') ...[
-              const SizedBox(height: 8),
-              const Text(
-                'වහාම උස් ස්ථානයකට යන්න',
-                style: TextStyle(color: pale, fontSize: 17, fontWeight: FontWeight.w600),
+                const SizedBox(height: 16),
+                Text(
+                  s.action(status),
+                  style: const TextStyle(color: Colors.white, fontSize: 30, height: 1.25, fontWeight: FontWeight.w800),
+                ),
+                if (s.lang != 'si') ...[
+                  const SizedBox(height: 8),
+                  const Text(
+                    'වහාම උස් ස්ථානයකට යන්න',
+                    style: TextStyle(color: pale, fontSize: 17, fontWeight: FontWeight.w600),
+                  ),
+                ],
+                ],
               ),
-            ],
+            ),
             const SizedBox(height: 16),
             if (st != null && st.level != null)
               Container(
                 padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(color: Colors.black26, borderRadius: BorderRadius.circular(Dim.button)),
+                decoration: BoxDecoration(
+                  color: Palette.card,
+                  border: Border.all(color: Palette.line),
+                  borderRadius: BorderRadius.circular(Dim.button),
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       '${st.station.riverL} · ${st.station.placeL}',
-                      style: const TextStyle(color: pale, fontSize: 14),
+                      style: TextStyle(color: Palette.muted, fontSize: 14),
                     ),
                     Wrap(
                       crossAxisAlignment: WrapCrossAlignment.center,
                       spacing: 14,
                       children: [
-                        LevelText(st.level, color: Colors.white),
+                        LevelText(st.level),
                         if (st.ratePerHour != null && st.ratePerHour! > 0.02)
                           Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(Icons.arrow_upward, color: Colors.white, size: 18),
+                              Icon(Icons.arrow_upward, color: Palette.text, size: 18),
                               const SizedBox(width: 4),
                               Flexible(
                                 child: Text(
                                   '${s.t('rising')} ${st.ratePerHour!.toStringAsFixed(1)} m/hr',
-                                  style: const TextStyle(
-                                    color: Colors.white,
+                                  style: TextStyle(
+                                    color: Palette.text,
                                     fontSize: 16,
                                     fontWeight: FontWeight.w700,
                                   ),
@@ -168,9 +182,8 @@ class _CriticalScreenState extends State<CriticalScreen> {
               child: FilledButton.icon(
                 style: FilledButton.styleFrom(
                   minimumSize: const Size.fromHeight(62),
-                  backgroundColor: const Color(0xFF3B0606),
+                  backgroundColor: Palette.sos,
                   foregroundColor: Colors.white,
-                  side: const BorderSide(color: Colors.white, width: 3),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Dim.button)),
                 ),
                 icon: const Icon(Icons.notifications_off, size: 26),
@@ -185,13 +198,8 @@ class _CriticalScreenState extends State<CriticalScreen> {
             const SizedBox(height: 16),
             SizedBox(
               width: double.infinity,
-              child: FilledButton.icon(
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(58),
-                  backgroundColor: Colors.white,
-                  foregroundColor: bg,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Dim.button)),
-                ),
+              child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(56)),
                 icon: const Icon(Icons.place_outlined),
                 label: Text(s.t('shelter'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                 onPressed: () =>
@@ -215,7 +223,7 @@ class _CriticalScreenState extends State<CriticalScreen> {
               child: Text(
                 s.t('busy117'),
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: pale),
+                style: TextStyle(color: Palette.muted),
               ),
             ),
           ],
@@ -229,8 +237,6 @@ class _CriticalScreenState extends State<CriticalScreen> {
     child: OutlinedButton(
       style: OutlinedButton.styleFrom(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        foregroundColor: Colors.white,
-        side: const BorderSide(color: Colors.white, width: 2),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Dim.button)),
       ),
       onPressed: onTap,
