@@ -57,14 +57,14 @@ class _AlertPageState extends State<AlertPage> {
                     children: [
                       CircleAvatar(
                         radius: 28,
-                        backgroundColor: status.ink,
+                        backgroundColor: status.onChip,
                         child: Icon(Icons.warning_amber_rounded, color: status.chip, size: 30),
                       ),
                       const SizedBox(height: 16),
                       Text(
                         s.status(status).toUpperCase(),
                         style: TextStyle(
-                          color: status.ink,
+                          color: status.onChip,
                           fontSize: 16,
                           fontWeight: FontWeight.w800,
                           letterSpacing: 1,
@@ -73,7 +73,7 @@ class _AlertPageState extends State<AlertPage> {
                       const SizedBox(height: 4),
                       Text(
                         s.action(status),
-                        style: TextStyle(color: status.ink, fontSize: 24, fontWeight: FontWeight.w700, height: 1.25),
+                        style: TextStyle(color: status.onChip, fontSize: 24, fontWeight: FontWeight.w700, height: 1.25),
                       ),
                     ],
                   ),

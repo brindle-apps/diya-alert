@@ -104,13 +104,13 @@ class _DetailScreenState extends State<DetailScreen> {
                     Container(
                       width: 6,
                       height: 40,
-                      decoration: BoxDecoration(color: l.status.strong, borderRadius: BorderRadius.circular(3)),
+                      decoration: BoxDecoration(color: l.status == _st.status ? l.status.onChip : l.status.strong, borderRadius: BorderRadius.circular(3)),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text('${s.status(l.status)} · ${l.value} m',
-                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: l.status.ink)),
+                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: l.status == _st.status ? l.status.onChip : l.status.ink)),
                         const SizedBox(height: 4),
                         Text(s.action(l.status), style: TextStyle(height: 1.4, color: Palette.text)),
                       ]),

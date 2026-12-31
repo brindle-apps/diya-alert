@@ -183,7 +183,7 @@ void main() {
       }
       expect(contrast(Palette.blue, Palette.tint), greaterThanOrEqualTo(4.5), reason: 'dark=$dark tint');
       for (final st in FloodStatus.values.where((e) => e != FloodStatus.critical)) {
-        expect(contrast(st.ink, st.chip), greaterThanOrEqualTo(4.5), reason: 'dark=$dark $st chip');
+        expect(contrast(st.onChip, st.chip), greaterThanOrEqualTo(4.5), reason: 'dark=$dark $st chip');
         expect(contrast(st.ink, Palette.card), greaterThanOrEqualTo(4.5), reason: 'dark=$dark $st on card');
       }
     }

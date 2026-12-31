@@ -15,7 +15,7 @@ class StatusChip extends StatelessWidget {
       padding: EdgeInsets.symmetric(horizontal: large ? 12 : 10, vertical: large ? 6 : 5),
       decoration: BoxDecoration(color: status.chip, borderRadius: BorderRadius.circular(10)),
       child: Text(app.s.status(status),
-          style: TextStyle(color: status.ink, fontWeight: FontWeight.w700, fontSize: large ? 14 : 13)),
+          style: TextStyle(color: status.onChip, fontWeight: FontWeight.w700, fontSize: large ? 14 : 13)),
     );
   }
 }

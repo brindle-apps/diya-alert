@@ -257,7 +257,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: Dim.pagePadding,
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          if (_error != null) _banner(Icons.cloud_off, _error!, FloodStatus.major.chip, FloodStatus.major.ink),
+          if (_error != null) _banner(Icons.cloud_off, _error!, FloodStatus.major.chip, FloodStatus.major.onChip),
           if (_error != null && states != null) const SizedBox(height: 12),
           if (states == null && _error == null)
             const Padding(padding: EdgeInsets.all(48), child: Center(child: CircularProgressIndicator())),
@@ -275,8 +275,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 FilledButton.icon(
                   style: FilledButton.styleFrom(
                     minimumSize: const Size.fromHeight(60),
-                    backgroundColor: Palette.sos,
-                    foregroundColor: Colors.white,
+                    // White in dark mode, so it stands apart from the solid red panel above it.
+                    backgroundColor: Palette.dark ? Colors.white : Palette.sos,
+                    foregroundColor: Palette.dark ? Palette.sos : Colors.white,
                   ),
                   onPressed: _getHelp,
                   icon: const Icon(Icons.sos, size: 28),
@@ -385,7 +386,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       child: Row(crossAxisAlignment: calm ? CrossAxisAlignment.center : CrossAxisAlignment.start, children: [
         CircleAvatar(
           radius: 24,
-          backgroundColor: worst.ink,
+          backgroundColor: worst.onChip,
           child: Icon(calm ? Icons.check_rounded : Icons.warning_amber_rounded, size: 28, color: worst.chip),
         ),
         const SizedBox(width: 12),
@@ -397,12 +398,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 padding: const EdgeInsets.only(bottom: 6),
                 child: Text(lines[i],
                     style: TextStyle(
-                        color: worst.ink,
+                        color: worst.onChip,
                         fontSize: i == 0 ? 18 : 14,
                         height: 1.3,
                         fontWeight: i == 0 ? FontWeight.w800 : FontWeight.w600)),
               ),
-            Text(s.f('watchingN', {'n': '${states.length}'}), style: TextStyle(color: worst.ink, fontSize: 13)),
+            Text(s.f('watchingN', {'n': '${states.length}'}), style: TextStyle(color: worst.onChip, fontSize: 13)),
           ]),
         ),
       ]),

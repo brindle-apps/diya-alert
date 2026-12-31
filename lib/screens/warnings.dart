@@ -64,7 +64,7 @@ class _WarningsScreenState extends State<WarningsScreen> {
         borderWidth: mine ? 2 : 1,
         onTap: () => launchUrl(Uri.parse(w.pdf), mode: LaunchMode.externalApplication),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          IconBadge(ended ? Icons.task_alt : Icons.warning_amber_rounded, color: tone.ink, background: tone.chip),
+          IconBadge(ended ? Icons.task_alt : Icons.warning_amber_rounded, color: tone.onChip, background: tone.chip),
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -75,7 +75,7 @@ class _WarningsScreenState extends State<WarningsScreen> {
                 const SizedBox(height: 8),
                 Wrap(spacing: 6, runSpacing: 6, children: [
                   if (w.level.isNotEmpty)
-                    _tag('${w.level[0].toUpperCase()}${w.level.substring(1)}', tone.chip, tone.ink),
+                    _tag('${w.level[0].toUpperCase()}${w.level.substring(1)}', tone.chip, tone.onChip),
                   if (mine) _tag(s.t('yourRiver'), Palette.tint, Palette.blue),
                 ]),
               ],

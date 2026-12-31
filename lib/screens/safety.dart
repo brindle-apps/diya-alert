@@ -33,7 +33,7 @@ class SafetyScreen extends StatelessWidget {
           child: AppCard(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                IconBadge(icon, color: tone.ink, background: tone.chip),
+                IconBadge(icon, color: tone.onChip, background: tone.chip),
                 const SizedBox(width: 12),
                 Expanded(child: Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700))),
               ]),

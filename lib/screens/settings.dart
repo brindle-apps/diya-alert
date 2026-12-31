@@ -135,7 +135,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               FloodStatus.minor => Icons.notifications_active_outlined,
               _ => Icons.campaign_outlined,
             },
-            color: st.ink,
+            color: st.onChip,
             background: st.chip),
         title: Text(app.s.status(st), style: const TextStyle(fontWeight: FontWeight.w700)),
         // "Always on" sits under the text, not beside it: with large phone fonts a side label
@@ -239,7 +239,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               Expanded(
                 child: OutlinedButton(
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: st.ink,
+                    foregroundColor: st.onChip,
                     backgroundColor: st.chip,
                     side: BorderSide(color: st.strong),
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),

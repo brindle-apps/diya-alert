@@ -23,7 +23,11 @@ extension FloodStatusX on FloodStatus {
     }
   }
 
-  /// Text colour on the pale chip background (passes 4.5:1).
+  /// Text and icons on top of [chip]. Major flood is solid red with white in dark mode:
+  /// red on dark red is hard to see.
+  Color get onChip => this == FloodStatus.major && Palette.dark ? Colors.white : ink;
+
+  /// Stage-coloured text on a page or card. On a [chip] background use [onChip].
   Color get ink {
     switch (this) {
       case FloodStatus.normal:
@@ -48,7 +52,7 @@ extension FloodStatusX on FloodStatus {
       case FloodStatus.minor:
         return Palette.dark ? const Color(0xFF4A2812) : const Color(0xFFFFE3CF);
       case FloodStatus.major:
-        return Palette.dark ? const Color(0xFF4A1A22) : const Color(0xFFFDE2E2);
+        return Palette.dark ? const Color(0xFFC62828) : const Color(0xFFFDE2E2);
       case FloodStatus.critical:
         return const Color(0xFF8E0E0E);
     }
