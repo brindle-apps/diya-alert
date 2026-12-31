@@ -169,11 +169,8 @@ void main() {
   testWidgets('with many rivers raised, the panel names the worst and counts the rest', (t) async {
     await _start(t, many: true);
     // 1 major (Peradeniya), 2 minor (even extras), 4 alert (odd extras and Hanwella).
-    expect(find.text('Mahaweli Ganga at Peradeniya is at Major flood level'), findsOneWidget);
-    expect(find.textContaining(' is at '), findsOneWidget);
-    expect(find.text('Major flood: 1'), findsOneWidget);
-    expect(find.text('Minor flood: 2'), findsOneWidget);
-    expect(find.text('Alert: 4'), findsOneWidget);
+    expect(find.text('Mahaweli Ganga · Peradeniya'), findsOneWidget);
+    expect(find.text('Other rivers above normal: 6'), findsOneWidget);
     await t.pumpWidget(const SizedBox());
   });
 

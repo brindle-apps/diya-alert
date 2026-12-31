@@ -138,59 +138,55 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   /// Call the DMC or an ambulance, or ask family for help.
   Future<void> _getHelp() {
     final s = app.s;
-    Widget call(String label, String number) => Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: FilledButton.icon(
-            style: FilledButton.styleFrom(
-              minimumSize: const Size.fromHeight(56),
-              backgroundColor: Palette.sos,
-              foregroundColor: Colors.white,
+    final nums = app.store.familyNumbers;
+    // One medium round icon with a short name, two to a row.
+    Widget choice(IconData icon, String label, VoidCallback onTap) => Semantics(
+          button: true,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(Dim.card),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                CircleAvatar(radius: 32, backgroundColor: Palette.blue, child: Icon(icon, size: 30, color: Palette.card)),
+                const SizedBox(height: 8),
+                Text(label, textAlign: TextAlign.center, style: const TextStyle(fontSize: 14, height: 1.3, fontWeight: FontWeight.w600)),
+              ]),
             ),
-            onPressed: () => launchUrl(Uri.parse('tel:$number')),
-            icon: const Icon(Icons.call),
-            label: Text(label, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
           ),
         );
     return showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
-      builder: (ctx) => SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-            Text(s.t('getHelp'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-            const SizedBox(height: 16),
-            call(s.t('call117'), '117'),
-            call(s.t('call1990'), '1990'),
-            // Rings the number marked as first in Settings. The number itself stays hidden.
-            if (app.store.familyNumbers.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: FilledButton.icon(
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size.fromHeight(56),
-                    backgroundColor: Palette.safe,
-                    foregroundColor: Colors.white,
-                  ),
-                  onPressed: () => launchUrl(Uri.parse('tel:${app.store.familyNumbers.first}')),
-                  icon: const Icon(Icons.family_restroom),
-                  label: Text(s.t('callFamily'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-                ),
-              ),
-            // Named for what it sends, so it isn't mistaken for "Tell family I am safe".
-            OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(56)),
-              onPressed: () {
-                Navigator.pop(ctx);
-                _send('${s.t('helpText')}\n${s.t('safeSent')} $kAppLink');
-              },
-              icon: const Icon(Icons.sms_outlined),
-              label: Text(s.t('textHelp'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-            ),
-          ]),
-        ),
-      ),
+      builder: (ctx) {
+        final choices = [
+          choice(Icons.call, s.t('helpDmc'), () => launchUrl(Uri.parse('tel:117'))),
+          choice(Icons.local_hospital_outlined, s.t('helpAmbulance'), () => launchUrl(Uri.parse('tel:1990'))),
+          // Rings the number marked as first in Settings. The number itself stays hidden.
+          if (nums.isNotEmpty)
+            choice(Icons.family_restroom, s.t('callFamily'), () => launchUrl(Uri.parse('tel:${nums.first}'))),
+          // Named for what it sends, so it isn't mistaken for "Tell family I am safe".
+          choice(Icons.sms_outlined, s.t('textHelp'), () {
+            Navigator.pop(ctx);
+            _send('${s.t('helpText')}\n${s.t('safeSent')} $kAppLink');
+          }),
+        ];
+        return SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+              Text(s.t('getHelp'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 8),
+              for (var i = 0; i < choices.length; i += 2)
+                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Expanded(child: choices[i]),
+                  Expanded(child: i + 1 < choices.length ? choices[i + 1] : const SizedBox()),
+                ]),
+            ]),
+          ),
+        );
+      },
     );
   }
 
@@ -378,11 +374,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Widget _hero(List<StationState> states, FloodStatus worst) {
     final s = app.s;
     final raised = states.where((e) => e.status != FloodStatus.normal).toList(); // most serious first
-    final headline = s.f('riverAtLevel', {
-            'river': raised.first.station.riverL,
-            'place': raised.first.station.placeL,
-            'status': s.status(raised.first.status),
-          });
+    final first = raised.first;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -399,28 +391,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(headline,
-                style: TextStyle(
-                    color: worst.onChip, fontSize: 18, height: 1.3, fontWeight: FontWeight.w800)),
-            const SizedBox(height: 8),
-            // With several rivers raised, count them by stage instead of naming each one. The panel
-            // then stays short however many there are, and "I need help" stays near the top. The
-            // cards below name them all, most serious first.
+            // How bad, then where. The cards below give the details, most serious river first.
+            Text(s.status(first.status),
+                style: TextStyle(color: worst.onChip, fontSize: 24, height: 1.25, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 4),
+            Text('${first.station.riverL} · ${first.station.placeL}',
+                style: TextStyle(color: worst.onChip, fontSize: 16, height: 1.35, fontWeight: FontWeight.w600)),
             if (raised.length > 1) ...[
-              Wrap(spacing: 8, runSpacing: 8, children: [
-                for (final st in FloodStatus.values.reversed.where((e) => e != FloodStatus.normal))
-                  if (raised.where((e) => e.status == st).length case final n when n > 0)
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                      decoration: BoxDecoration(color: Palette.card, borderRadius: BorderRadius.circular(8)),
-                      child: Text('${s.status(st)}: $n',
-                          style: TextStyle(
-                              color: st == FloodStatus.critical ? FloodStatus.major.ink : st.ink,
-                              fontSize: 14,
-                              fontWeight: FontWeight.w700)),
-                    ),
-              ]),
               const SizedBox(height: 8),
+              Text(s.f('moreRaised', {'n': '${raised.length - 1}'}),
+                  style: TextStyle(color: worst.onChip, fontSize: 14, height: 1.35)),
             ],
           ]),
         ),
