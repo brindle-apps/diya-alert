@@ -170,8 +170,11 @@ void main() {
     await _start(t, many: true);
     // 1 major (Peradeniya), 2 minor (even extras), 4 alert (odd extras and Hanwella).
     expect(find.text('Mahaweli Ganga · Peradeniya'), findsOneWidget);
-    expect(find.text('2 other rivers: Minor flood'), findsOneWidget);
-    expect(find.text('4 other rivers: Alert'), findsOneWidget);
+    // A bell counts the six other raised rivers and lists them by name.
+    expect(find.text('6'), findsOneWidget);
+    await t.tap(find.byIcon(Icons.notifications_active_outlined).first);
+    await _settle(t);
+    expect(find.text('Other rivers to watch'), findsOneWidget);
     await t.pumpWidget(const SizedBox());
   });
 

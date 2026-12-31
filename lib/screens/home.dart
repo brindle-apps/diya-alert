@@ -233,6 +233,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final worst = states == null || states.isEmpty
         ? FloodStatus.normal
         : states.map((e) => e.status).reduce((a, b) => a.rank >= b.rank ? a : b);
+    final others = [...?states?.where((e) => e.status != FloodStatus.normal).skip(1)];
 
     return Scaffold(
       appBar: AppBar(
@@ -259,6 +260,25 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             Padding(
               padding: const EdgeInsets.only(right: 4),
               child: Chip(label: Text(s.t('demo')), visualDensity: VisualDensity.compact),
+            ),
+          // A bell with a count, like an unread message, for raised rivers besides the one in
+          // the warning.
+          if (others.isNotEmpty)
+            IconButton(
+              tooltip: s.t('otherTitle'),
+              onPressed: () => _showOthers(others),
+              icon: TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0.4, end: 1),
+                duration: const Duration(milliseconds: 700),
+                curve: Curves.elasticOut,
+                builder: (_, v, child) => Transform.scale(scale: v, child: child),
+                child: Badge(
+                  label: Text('${others.length}'),
+                  backgroundColor: Palette.sos,
+                  textColor: Colors.white,
+                  child: Icon(Icons.notifications_active_outlined, color: Palette.blue),
+                ),
+              ),
             ),
           // Light / dark. Until it is tapped the app follows the phone's setting.
           IconButton(
@@ -293,7 +313,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             // only for a river that needs attention.
             if (worst != FloodStatus.normal) ...[
               KeyedSubtree(key: _bannerKey, child: _hero(states, worst)),
-              _otherLevels(states),
               const SizedBox(height: Dim.gap),
             ],
             // Help and "I am safe" appear once any watched river reaches Minor flood. They sit
@@ -374,45 +393,32 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         ),
       );
 
-  /// A small badge for each level the other raised rivers are at, naming the river, or saying
-  /// how many there are, so it can't be read as being about the river in the warning.
-  /// They pop in over the bottom edge of the warning, like a notification.
-  Widget _otherLevels(List<StationState> states) {
+  /// The other raised rivers, in a list opened from the bell.
+  Future<void> _showOthers(List<StationState> others) {
     final s = app.s;
-    final others = states.where((e) => e.status != FloodStatus.normal).skip(1).toList();
-    final badges = [
-      for (final st in FloodStatus.values.reversed.where((e) => e != FloodStatus.normal))
-        if (others.where((e) => e.status == st).toList() case final at when at.isNotEmpty)
-          Material(
-            color: st.chip,
-            shape: StadiumBorder(side: BorderSide(color: st.strong, width: 1.5)),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(Icons.notifications_active, size: 15, color: st.onChip),
-                const SizedBox(width: 5),
-                Flexible(
-                  child: Text(
-                      at.length == 1
-                          ? '${at.first.station.riverL}: ${s.status(st)}'
-                          : s.f('otherRivers', {'n': '${at.length}', 's': s.status(st)}),
-                      style: TextStyle(color: st.onChip, fontSize: 13, fontWeight: FontWeight.w700)),
-                ),
-              ]),
-            ),
-          ),
-    ];
-    if (badges.isEmpty) return const SizedBox();
-    return Transform.translate(
-      offset: const Offset(0, -12),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        child: TweenAnimationBuilder<double>(
-          tween: Tween(begin: 0.5, end: 1),
-          duration: const Duration(milliseconds: 600),
-          curve: Curves.elasticOut,
-          builder: (_, v, child) => Transform.scale(scale: v, alignment: Alignment.centerRight, child: child),
-          child: Wrap(alignment: WrapAlignment.end, spacing: 8, runSpacing: 6, children: badges),
+    return showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (ctx) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+            Text(s.t('otherTitle'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 8),
+            for (final st in others)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(st.station.riverL, style: const TextStyle(fontWeight: FontWeight.w700)),
+                subtitle: Text(st.station.placeL),
+                trailing: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 160), child: StatusChip(st.status)),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailScreen(state: st)));
+                },
+              ),
+          ]),
         ),
       ),
     );
