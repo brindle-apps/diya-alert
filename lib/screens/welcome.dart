@@ -79,9 +79,9 @@ class WelcomeScreen extends StatelessWidget {
                     const SizedBox(height: 8),
                     Center(
                       child: Text(
-                        s.t('dmcLine'),
+                        s.t('warningsSource'),
                         textAlign: TextAlign.center,
-                        style: const TextStyle(color: Color(0xFF8FA6C4), fontSize: 12),
+                        style: const TextStyle(color: Color(0xFF8FA6C4), fontSize: 13, height: 1.4),
                       ),
                     ),
                   ],

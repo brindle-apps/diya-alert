@@ -148,6 +148,7 @@ void main() {
   testWidgets('welcome fits', (t) async {
     await _start(t, lang: null, watching: false);
     expect(find.text('தமிழ்'), findsOneWidget);
+    expect(find.textContaining('not an official DMC app'), findsOneWidget);
     await t.pumpWidget(const SizedBox());
   });
 

@@ -83,37 +83,34 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final nums = app.store.familyNumbers;
     return Padding(
       padding: const EdgeInsets.all(16),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const IconBadge(Icons.family_restroom),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(s.t('familyLabel'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-              const SizedBox(height: 4),
-              Text(s.t('familyHelp'), style: TextStyle(fontSize: 14, height: 1.4, color: Palette.muted)),
-            ]),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(s.t('familyHelp'), style: TextStyle(fontSize: 14, height: 1.4, color: Palette.muted)),
+        const SizedBox(height: 12),
+        for (final n in nums)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: DecoratedBox(
+              decoration: BoxDecoration(color: Palette.tint, borderRadius: BorderRadius.circular(Dim.button)),
+              child: Row(children: [
+                const SizedBox(width: 16),
+                Icon(Icons.person_outline, size: 20, color: Palette.blue),
+                const SizedBox(width: 12),
+                Expanded(child: Text(n, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
+                IconButton(
+                  tooltip: MaterialLocalizations.of(context).deleteButtonTooltip,
+                  icon: Icon(Icons.close, size: 20, color: Palette.muted),
+                  onPressed: () async {
+                    await app.store.setFamilyNumbers([...nums]..remove(n));
+                    if (mounted) setState(() {});
+                  },
+                ),
+              ]),
+            ),
           ),
-        ]),
+        OutlinedButton.icon(
+            onPressed: _fromContacts, icon: const Icon(Icons.contacts_outlined), label: Text(s.t('familyContacts'))),
         const SizedBox(height: 8),
-        if (nums.isNotEmpty)
-          Wrap(spacing: 8, runSpacing: 4, children: [
-            for (final n in nums)
-              InputChip(
-                label: Text(n),
-                onDeleted: () async {
-                  await app.store.setFamilyNumbers([...nums]..remove(n));
-                  if (mounted) setState(() {});
-                },
-              ),
-          ]),
-        const SizedBox(height: 8),
-        Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          OutlinedButton.icon(
-              onPressed: _fromContacts, icon: const Icon(Icons.contacts_outlined), label: Text(s.t('familyContacts'))),
-          const SizedBox(height: 8),
-          OutlinedButton.icon(onPressed: _typeNumber, icon: const Icon(Icons.add), label: Text(s.t('familyType'))),
-        ]),
+        OutlinedButton.icon(onPressed: _typeNumber, icon: const Icon(Icons.add), label: Text(s.t('familyType'))),
       ]),
     );
   }
@@ -128,8 +125,45 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
       );
 
-  Widget _stage(FloodStatus st, String sub, bool? value, ValueChanged<bool>? onChanged) => ListTile(
-        leading: IconBadge(
+  /// A row with a switch. The explanation runs under the switch too, so it is not squeezed into
+  /// a narrow column. A null [value] means it cannot be switched off.
+  Widget _switchRow({
+    required Widget badge,
+    required String title,
+    required String sub,
+    required bool? value,
+    ValueChanged<bool>? onChanged,
+    String? note,
+  }) =>
+      MergeSemantics(
+        child: InkWell(
+          onTap: value == null || onChanged == null ? null : () => onChanged(!value),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                badge,
+                const SizedBox(width: 12),
+                Expanded(child: Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
+                if (value != null) Switch(value: value, onChanged: onChanged),
+              ]),
+              Padding(
+                padding: const EdgeInsetsDirectional.only(start: 52),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(sub, style: TextStyle(fontSize: 14, height: 1.4, color: Palette.muted)),
+                  if (note != null) ...[
+                    const SizedBox(height: 4),
+                    Text(note, style: TextStyle(fontSize: 14, color: Palette.blue, fontWeight: FontWeight.w700)),
+                  ],
+                ]),
+              ),
+            ]),
+          ),
+        ),
+      );
+
+  Widget _stage(FloodStatus st, String sub, bool? value, ValueChanged<bool>? onChanged) => _switchRow(
+        badge: IconBadge(
             switch (st) {
               FloodStatus.alert => Icons.notifications_none,
               FloodStatus.minor => Icons.notifications_active_outlined,
@@ -137,19 +171,48 @@ class _SettingsScreenState extends State<SettingsScreen> {
             },
             color: st.onChip,
             background: st.chip),
-        title: Text(app.s.status(st), style: const TextStyle(fontWeight: FontWeight.w700)),
-        // "Always on" sits under the text, not beside it: with large phone fonts a side label
-        // squeezed the words into a narrow column.
-        subtitle: value == null
-            ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(sub),
-                const SizedBox(height: 4),
-                Text(app.s.t('alwaysOn'),
-                    style: TextStyle(color: Palette.blue, fontWeight: FontWeight.w700)),
-              ])
-            : Text(sub),
-        trailing: value == null ? null : Switch(value: value, onChanged: onChanged),
+        title: app.s.status(st),
+        sub: sub,
+        value: value,
+        onChanged: onChanged,
+        note: value == null ? app.s.t('alwaysOn') : null,
       );
+
+  /// Plays each kind of alert, so people can hear that their phone rings.
+  Widget _testBlock() {
+    final s = app.s;
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(s.t('sendTest'), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+        const SizedBox(height: 12),
+        // Three equal buttons in one row, whatever the language.
+        IntrinsicHeight(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            for (final st in const [FloodStatus.alert, FloodStatus.minor, FloodStatus.major]) ...[
+              if (st != FloodStatus.alert) const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: st.onChip,
+                    backgroundColor: st.chip,
+                    side: BorderSide(color: st.strong),
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                  ),
+                  onPressed: () => _test(st),
+                  child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    const Icon(Icons.volume_up_outlined, size: 20),
+                    const SizedBox(height: 4),
+                    Text(s.status(st), textAlign: TextAlign.center, style: const TextStyle(fontSize: 13)),
+                  ]),
+                ),
+              ),
+            ],
+          ]),
+        ),
+      ]),
+    );
+  }
 
   Future<void> _test(FloodStatus stage) async {
     final all = await app.repo.watchedStations();
@@ -183,18 +246,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) {
     final store = app.store;
     final s = app.s;
-    Widget hour(String label, int value, Future<void> Function(int) save) =>
-        Row(mainAxisSize: MainAxisSize.min, children: [
-          Text('$label  '),
-          DropdownButton<int>(
-            value: value,
-            items: [for (var h = 0; h < 24; h++) DropdownMenuItem(value: h, child: Text('${h.toString().padLeft(2, '0')}:00'))],
-            onChanged: (v) async {
-              await save(v!);
-              setState(() {});
-            },
+    Widget hour(String label, int value, Future<void> Function(int) save) => InputDecorator(
+          decoration: InputDecoration(labelText: label, contentPadding: const EdgeInsets.symmetric(horizontal: 12)),
+          child: DropdownButtonHideUnderline(
+            child: DropdownButton<int>(
+              isExpanded: true,
+              value: value,
+              items: [
+                for (var h = 0; h < 24; h++)
+                  DropdownMenuItem(value: h, child: Text('${h.toString().padLeft(2, '0')}:00'))
+              ],
+              onChanged: (v) async {
+                await save(v!);
+                setState(() {});
+              },
+            ),
           ),
-        ]);
+        );
     final languages = SegmentedButton<String>(
       showSelectedIcon: false,
       segments: const [
@@ -226,38 +294,29 @@ class _SettingsScreenState extends State<SettingsScreen> {
             setState(() {});
           }),
           _stage(FloodStatus.major, s.t('stageMajorSub'), null, null),
+          _testBlock(),
         ]),
-        SectionTitle(s.t('sendTest')),
-        // Three equal buttons in one row, whatever the language.
-        IntrinsicHeight(
-          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            for (final st in const [FloodStatus.alert, FloodStatus.minor, FloodStatus.major]) ...[
-              if (st != FloodStatus.alert) const SizedBox(width: 8),
-              Expanded(
-                child: OutlinedButton(
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: st.onChip,
-                    backgroundColor: st.chip,
-                    side: BorderSide(color: st.strong),
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-                  ),
-                  onPressed: () => _test(st),
-                  child: Column(children: [
-                    const Icon(Icons.volume_up_outlined, size: 24),
-                    const SizedBox(height: 4),
-                    Text(s.status(st), textAlign: TextAlign.center),
-                  ]),
-                ),
-              ),
-            ],
-          ]),
-        ),
-        const SizedBox(height: Dim.section),
+        SectionTitle(s.t('myRivers')),
         _group([
-          SwitchListTile(
-            secondary: const IconBadge(Icons.trending_up),
-            title: Text(s.t('earlyTitle')),
-            subtitle: Text(s.t('earlySub')),
+          ListTile(
+            leading: const IconBadge(Icons.water_outlined),
+            title: Text(s.t('addRiver')),
+            subtitle: Text(s.f('watchingN', {'n': '${store.watched.length}'})),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () async {
+              await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SetupScreen()));
+              if (mounted) setState(() {});
+            },
+          ),
+        ]),
+        SectionTitle(s.t('familyLabel')),
+        _group([_familyBlock()]),
+        SectionTitle(s.t('extraAlerts')),
+        _group([
+          _switchRow(
+            badge: const IconBadge(Icons.trending_up),
+            title: s.t('earlyTitle'),
+            sub: s.t('earlySub'),
             value: store.earlyWarning,
             onChanged: (v) async {
               await store.setEarlyWarning(v);
@@ -265,10 +324,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
             },
           ),
           Column(children: [
-            SwitchListTile(
-              secondary: const IconBadge(Icons.bedtime_outlined),
-              title: Text(s.t('quietTitle')),
-              subtitle: Text(s.t('quietSub')),
+            _switchRow(
+              badge: const IconBadge(Icons.bedtime_outlined),
+              title: s.t('quietTitle'),
+              sub: s.t('quietSub'),
               value: store.quietOn,
               onChanged: (v) async {
                 await store.setQuietOn(v);
@@ -277,22 +336,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
             if (store.quietOn)
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                child: Wrap(spacing: 20, children: [
-                  hour(s.t('quietFrom'), store.quietFrom, (v) => store.setQuiet(v, store.quietTo)),
-                  hour(s.t('quietTo'), store.quietTo, (v) => store.setQuiet(store.quietFrom, v)),
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                child: Row(children: [
+                  Expanded(child: hour(s.t('quietFrom'), store.quietFrom, (v) => store.setQuiet(v, store.quietTo))),
+                  const SizedBox(width: 12),
+                  Expanded(child: hour(s.t('quietTo'), store.quietTo, (v) => store.setQuiet(store.quietFrom, v))),
                 ]),
               ),
           ]),
-        ]),
-        _group([
-          ListTile(
-            leading: const IconBadge(Icons.water_outlined),
-            title: Text(s.t('addRiver')),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SetupScreen())),
-          ),
-          _familyBlock(),
         ]),
         if (kShowDemo)
           _group([
@@ -326,6 +377,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ]),
               ),
           ]),
+        SectionTitle(s.t('helpAbout')),
         _group([
           ListTile(
             leading: const IconBadge(Icons.help_outline),
