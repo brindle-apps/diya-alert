@@ -124,7 +124,7 @@ void main() {
       testWidgets('every screen fits: $lang, ${dark ? 'dark' : 'light'}, large text', (t) async {
         await _start(t, lang: lang, dark: dark);
         await _scrollThrough(t);
-        for (final tab in [1, 2, 3]) {
+        for (final tab in [1, 2, 3, 4]) {
           currentTab.value = tab;
           await _settle(t);
           await _scrollThrough(t);
@@ -156,11 +156,13 @@ void main() {
     await t.pumpWidget(const SizedBox());
   });
 
-  testWidgets('home lists the most serious river first, with help above it', (t) async {
+  testWidgets('home has help in reach, and River levels lists the most serious river first', (t) async {
     await _start(t);
     double y(Finder f) => t.getTopLeft(f).dy;
     final help = y(find.byIcon(Icons.sos));
-    expect(help, lessThan(844)); // floating, so on screen without scrolling
+    expect(help, lessThan(844)); // docked, so on screen without scrolling
+    currentTab.value = 1;
+    await _settle(t);
     expect(y(find.text('Peradeniya')), lessThan(y(find.text('Hanwella'))));
     expect(y(find.text('Hanwella')), lessThan(y(find.text('Ratnapura'))));
     await t.pumpWidget(const SizedBox());
@@ -183,7 +185,7 @@ void main() {
     // A little taller than a phone, because the test font is much wider than the real one.
     t.view.physicalSize = const Size(390, 900);
     t.platformDispatcher.textScaleFactorTestValue = 1;
-    currentTab.value = 3;
+    currentTab.value = 4;
     await _settle(t);
     final scroll = t.state<ScrollableState>(find.byType(Scrollable).hitTestable().first);
     expect(scroll.position.maxScrollExtent, lessThan(1));
@@ -218,7 +220,7 @@ void main() {
   testWidgets('titles and cards share one left edge on every tab, in both modes', (t) async {
     for (final dark in [false, true]) {
       await _start(t, dark: dark);
-      for (final tab in [0, 1, 2, 3]) {
+      for (final tab in [0, 1, 2, 3, 4]) {
         currentTab.value = tab;
         await _settle(t);
         expect(t.getTopLeft(find.byType(PageTitle).hitTestable().first).dx, Dim.page, reason: 'title, tab $tab');

@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../app_state.dart';
 import '../config.dart';
+import '../data/warnings.dart';
 import '../l10n/place_names.dart';
 import '../services/share_card.dart';
 import '../models/station.dart';
@@ -27,14 +28,14 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   List<StationState>? _states;
   String? _error;
+  OfficialWarning? _latest;
   Timer? _timer;
   bool _tourDue = !app.store.walkthroughSeen;
 
   // Things the guided tour points at.
   final _bannerKey = GlobalKey();
-  final _cardKey = GlobalKey();
+  final _levelsKey = GlobalKey();
   final _helpKey = GlobalKey();
-  final _shareKey = GlobalKey();
 
   @override
   void initState() {
@@ -60,7 +61,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   // Home stays alive under the other tabs, so it hears about changes here.
   void _onTabChanged() {
-    if (currentTab.value == 0) _refresh();
+    // Tabs 0 and 1 are both this screen: Home and River levels.
+    if (currentTab.value > 1) return;
+    setState(() {});
+    _refresh();
   }
 
   void _onTourRequest() {
@@ -85,6 +89,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         _error = null;
       });
       _maybeStartTour(states);
+      final warnings = await WarningsApi.load(app.store);
+      if (mounted) setState(() => _latest = warnings.firstOrNull);
     } catch (e) {
       if (mounted) setState(() => _error = '$e'.replaceFirst('Exception: ', ''));
     }
@@ -205,9 +211,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final s = app.s;
     final steps = [
       TourStep(_bannerKey, s.t('t1t'), s.t('t1b')),
-      TourStep(_cardKey, s.t('t2t'), s.t('t2b')),
+      TourStep(_levelsKey, s.t('t2t'), s.t('t2b')),
       TourStep(_helpKey, s.t('t4t'), s.t('t4b')),
-      TourStep(_shareKey, s.t('t5t'), s.t('t5b')),
       TourStep(navBarKey, s.t('t6t'), s.t('t6b')),
     ].where((step) => step.target.currentContext != null).toList();
     await showTour(context, steps);
@@ -234,17 +239,17 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         ? FloodStatus.normal
         : states.map((e) => e.status).reduce((a, b) => a.rank >= b.rank ? a : b);
     final others = [...?states?.where((e) => e.status != FloodStatus.normal).skip(1)];
+    // The River levels tab lists every river; Home says how things stand.
+    final levels = currentTab.value == 1;
 
     return Scaffold(
       appBar: AppBar(
         // A little taller, to hold the "safe" line under the name.
         toolbarHeight: 64,
         title: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          PageTitle(s.t('appName')),
-          if (states != null && states.isNotEmpty && worst == FloodStatus.normal)
-            // The answer to "am I safe?" when nothing is wrong.
+          PageTitle(s.t(levels ? 'featureRivers' : 'appName')),
+          if (levels && states != null && states.isNotEmpty && worst == FloodStatus.normal)
             FittedBox(
-              key: _bannerKey,
               fit: BoxFit.scaleDown,
               alignment: AlignmentDirectional.centerStart,
               child: Row(children: [
@@ -274,34 +279,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           ),
         ],
       ),
-      // Float in the corner so they stay in reach however far the list is scrolled: a bell
-      // counting the other raised rivers, then "I am safe" and help once any river reaches
-      // Minor flood.
-      floatingActionButton: others.isEmpty && worst.rank < FloodStatus.minor.rank
-          ? null
-          : Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
-              if (others.isNotEmpty)
-                _roundButton(Icons.notifications_active_outlined, s.t('otherShort'), Palette.tint, Palette.blue,
-                    () => _showOthers(others), count: others.length),
-              if (worst.rank >= FloodStatus.minor.rank) ...[
-                const SizedBox(height: 10),
-                Column(key: _helpKey, mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
-                  _roundButton(Icons.favorite_outline, s.t('safeLabel'), const Color(0xFFC8E6C9), const Color(0xFF1B5E20),
-                      () => _send('${s.t('safeText')}\n${s.t('safeSent')} $kAppLink')),
-                  const SizedBox(height: 10),
-                  _roundButton(Icons.sos, s.t('needHelp'), const Color(0xFFFFCDD2), const Color(0xFF8E1B1B), _getHelp),
-                ]),
-              ],
-            ]),
-      body: RefreshIndicator(
+      body: Column(children: [
+        Expanded(child: RefreshIndicator(
         onRefresh: _refresh,
         // Not a lazy list: the tour needs every control to exist.
         child: SingleChildScrollView(
+          key: ValueKey(levels), // each tab keeps its own scroll position
           physics: const AlwaysScrollableScrollPhysics(),
-          // Room at the end so the floating buttons never cover the last card.
-          padding: others.isEmpty && worst.rank < FloodStatus.minor.rank
-              ? Dim.pagePadding
-              : Dim.pagePadding.copyWith(bottom: 310),
+          padding: Dim.pagePadding,
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           if (_error != null) _banner(Icons.cloud_off, _error!, FloodStatus.major.chip, FloodStatus.major.onChip),
           if (_error != null && states != null) const SizedBox(height: 12),
@@ -312,27 +297,42 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               _banner(Icons.schedule, s.f('staleWarn', {'t': _fmtTime(at)}), FloodStatus.alert.chip, FloodStatus.alert.ink),
               const SizedBox(height: 12),
             ],
-            // When every river is normal the line under the app's name says so; the panel is
-            // only for a river that needs attention.
-            if (worst != FloodStatus.normal) ...[
-              KeyedSubtree(key: _bannerKey, child: _hero(states, worst)),
+            if (levels) ...[
+              for (final st in states) _card(st),
+              const SizedBox(height: 4),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                // Shares the river status picture and text straight away.
+                onPressed: () => ShareCard.share(states, s, '${_statusSummary(states)}\n\n${_ad()}'),
+                icon: const Icon(Icons.share_outlined),
+                label: Text(s.t('shareStatus')),
+              ),
+            ] else ...[
+              if (worst == FloodStatus.normal)
+                KeyedSubtree(key: _bannerKey, child: _safePanel(states))
+              else ...[
+                KeyedSubtree(key: _bannerKey, child: _hero(states, worst)),
+                if (worst.rank >= FloodStatus.major.rank) ...[
+                  const SizedBox(height: Dim.gap),
+                  FilledButton(
+                    style: FilledButton.styleFrom(
+                        backgroundColor: Palette.sos, minimumSize: const Size.fromHeight(52)),
+                    onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                        builder: (_) => CriticalScreen(deviceKey: states.first.station.deviceKey))),
+                    child: Text(s.t('whatToDo')),
+                  ),
+                ],
+              ],
               const SizedBox(height: Dim.gap),
+              _tiles(states.length),
+              if (_latest case final w?) ...[const SizedBox(height: Dim.gap), _latestWarning(w)],
             ],
-            for (var i = 0; i < states.length; i++)
-              i == 0 ? KeyedSubtree(key: _cardKey, child: _card(states[i])) : _card(states[i]),
-            const SizedBox(height: 4),
-            OutlinedButton.icon(
-              key: _shareKey,
-              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-              // Shares the river status picture and text straight away.
-              onPressed: () => ShareCard.share(states, s, '${_statusSummary(states)}\n\n${_ad()}'),
-              icon: const Icon(Icons.share_outlined),
-              label: Text(s.t('shareStatus')),
-            ),
           ],
           ]),
         ),
-      ),
+      )),
+        if (!levels) _dock(others, worst),
+      ]),
     );
   }
 
@@ -364,46 +364,63 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     ];
   }
 
-  /// A floating round button with its name on a small label underneath.
-  Widget _roundButton(IconData icon, String label, Color fill, Color ink, VoidCallback onTap, {int? count}) => Semantics(
-        button: true,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: onTap,
-          child: SizedBox(
-            width: 104,
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              FloatingActionButton(
-                heroTag: label,
-                backgroundColor: fill,
-                foregroundColor: ink,
-                shape: const CircleBorder(),
-                onPressed: onTap,
-                child: count == null
-                    ? Icon(icon, size: 28)
-                    : Badge(
-                        label: Text('$count'),
-                        backgroundColor: Palette.sos,
-                        textColor: Colors.white,
-                        child: Icon(icon, size: 28),
-                      ),
+  /// A row under the list, so it is always in reach and never covers a card: the other raised
+  /// rivers, then "I am safe" and help once any river reaches Minor flood.
+  Widget _dock(List<StationState> others, FloodStatus worst) {
+    final s = app.s;
+    final flood = worst.rank >= FloodStatus.minor.rank;
+    if (others.isEmpty && !flood) return const SizedBox();
+    return Container(
+      decoration: BoxDecoration(color: Palette.card, border: Border(top: BorderSide(color: Palette.line))),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        if (others.isNotEmpty)
+          Expanded(
+            child: _roundButton(Icons.notifications_active_outlined, s.t('otherShort'), Palette.tint, Palette.blue,
+                () => _showOthers(others), count: others.length),
+          ),
+        if (flood)
+          Expanded(
+            flex: 2,
+            child: Row(key: _helpKey, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(
+                child: _roundButton(Icons.favorite_outline, s.t('safeLabel'), const Color(0xFFC8E6C9),
+                    const Color(0xFF1B5E20), () => _send('${s.t('safeText')}\n${s.t('safeSent')} $kAppLink')),
               ),
-              const SizedBox(height: 4),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: Palette.card,
-                  border: Border.all(color: Palette.line),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(label,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 12, height: 1.25, fontWeight: FontWeight.w700, color: Palette.text)),
+              Expanded(
+                child: _roundButton(
+                    Icons.sos, s.t('needHelp'), const Color(0xFFFFCDD2), const Color(0xFF8E1B1B), _getHelp),
               ),
             ]),
           ),
+      ]),
+    );
+  }
+
+  /// A small round button with its name underneath.
+  Widget _roundButton(IconData icon, String label, Color fill, Color ink, VoidCallback onTap, {int? count}) {
+    final avatar = CircleAvatar(radius: 24, backgroundColor: fill, child: Icon(icon, size: 24, color: ink));
+    return Semantics(
+      button: true,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(Dim.button),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(2),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            count == null
+                ? avatar
+                : Badge(
+                    label: Text('$count'), backgroundColor: Palette.sos, textColor: Colors.white, child: avatar),
+            const SizedBox(height: 4),
+            Text(label,
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 12, height: 1.25, fontWeight: FontWeight.w700, color: Palette.text)),
+          ]),
         ),
-      );
+      ),
+    );
+  }
 
   /// The other raised rivers, in a list opened from the bell.
   Future<void> _showOthers(List<StationState> others) {
@@ -435,6 +452,103 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       ),
     );
   }
+
+  /// Home when nothing is wrong: one clear answer, and how fresh it is.
+  Widget _safePanel(List<StationState> states) {
+    final s = app.s;
+    final at = _newest(states);
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(color: FloodStatus.normal.chip, borderRadius: BorderRadius.circular(Dim.card)),
+      child: Row(children: [
+        CircleAvatar(
+          radius: 30,
+          backgroundColor: FloodStatus.normal.onChip,
+          child: Icon(Icons.check_rounded, size: 36, color: FloodStatus.normal.chip),
+        ),
+        const SizedBox(width: 16),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(s.t('safeShort'),
+                style: TextStyle(
+                    fontSize: 20, height: 1.3, fontWeight: FontWeight.w800, color: FloodStatus.normal.onChip)),
+            const SizedBox(height: 4),
+            Text(
+                at == null
+                    ? s.f('watchingN', {'n': '${states.length}'})
+                    : '${s.t('updated')} ${_fmtTime(at)}',
+                style: TextStyle(fontSize: 13, height: 1.35, color: FloodStatus.normal.onChip)),
+          ]),
+        ),
+      ]),
+    );
+  }
+
+  /// Four shortcuts to the things people open the app for.
+  Widget _tiles(int rivers) {
+    final s = app.s;
+    final nums = app.store.familyNumbers;
+    Widget tile(String key, IconData icon, String label, VoidCallback onTap) => Expanded(
+          child: Material(
+            key: ValueKey(key),
+            color: Palette.card,
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(Dim.card), side: BorderSide(color: Palette.line)),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(Dim.card),
+              onTap: onTap,
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  IconBadge(icon),
+                  const SizedBox(height: 10),
+                  Text(label, style: const TextStyle(fontSize: 14, height: 1.3, fontWeight: FontWeight.w700)),
+                ]),
+              ),
+            ),
+          ),
+        );
+    // Both tiles in a row take the height of the taller one, however long the words are.
+    Widget row(Widget a, Widget b) => IntrinsicHeight(
+          child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch, children: [a, const SizedBox(width: Dim.gap), b]),
+        );
+    return Column(children: [
+      KeyedSubtree(
+        key: _levelsKey,
+        child: row(
+          tile('tile-levels', Icons.water_outlined, s.t('featureRivers'), () => currentTab.value = 1),
+          tile('tile-warnings', Icons.campaign_outlined, s.t('navWarnings'), () => currentTab.value = 2),
+        ),
+      ),
+      const SizedBox(height: Dim.gap),
+      row(
+        tile('tile-dmc', Icons.call_outlined, s.t('helpDmc'), () => launchUrl(Uri.parse('tel:117'))),
+        nums.isEmpty
+            ? tile('tile-family', Icons.family_restroom, s.t('familyLabel'), () => currentTab.value = 4)
+            : tile('tile-family', Icons.family_restroom, s.t('callFamily'),
+                () => launchUrl(Uri.parse('tel:${nums.first}'))),
+      ),
+    ]);
+  }
+
+  /// The newest DMC warning, so it is seen without opening its tab.
+  Widget _latestWarning(OfficialWarning w) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const SizedBox(height: 4),
+        SectionTitle(app.s.t('latestWarning')),
+        AppCard(
+          key: const ValueKey('tile-latest'),
+          onTap: () => currentTab.value = 2,
+          child: Row(children: [
+            const IconBadge(Icons.campaign_outlined),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(w.title, style: const TextStyle(fontSize: 15, height: 1.35, fontWeight: FontWeight.w700)),
+            ),
+            Icon(Icons.chevron_right, color: Palette.muted),
+          ]),
+        ),
+      ]);
 
   /// The warning at the top while a river is above normal.
   Widget _hero(List<StationState> states, FloodStatus worst) {

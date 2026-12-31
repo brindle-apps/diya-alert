@@ -4,7 +4,7 @@ import '../app_state.dart';
 import 'common.dart';
 
 /// The bottom bar. One copy, owned by MainShell.
-/// [selected] is the tab for the current screen: 0 Home, 1 Warnings, 2 Safety, 3 Settings.
+/// [selected] is the tab for the current screen: 0 Home, 1 River levels, 2 Warnings, 3 Safety, 4 Settings.
 /// The guided tour points at the bar through this key.
 final navBarKey = GlobalKey();
 
@@ -18,6 +18,7 @@ class AppNavBar extends StatelessWidget {
     final s = app.s;
     final items = <(IconData, IconData, String)>[
       (Icons.home_outlined, Icons.home, s.t('navHome')),
+      (Icons.water_outlined, Icons.water, s.t('featureRivers')),
       (Icons.campaign_outlined, Icons.campaign, s.t('navWarnings')),
       (Icons.health_and_safety_outlined, Icons.health_and_safety, s.t('navSafety')),
       (Icons.settings_outlined, Icons.settings, s.t('navSettings')),
@@ -49,7 +50,7 @@ class AppNavBar extends StatelessWidget {
                       },
                       child: Column(mainAxisSize: MainAxisSize.min, children: [
                         Container(
-                          width: 64,
+                          width: 60,
                           height: 32,
                           decoration: BoxDecoration(
                             color: i == selected ? Palette.tint : Colors.transparent,
