@@ -15,7 +15,6 @@ import '../widgets/app_nav_bar.dart';
 import '../widgets/common.dart';
 import 'critical.dart';
 import 'detail.dart';
-import 'setup.dart';
 import 'walkthrough.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -34,7 +33,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   // Things the guided tour points at.
   final _bannerKey = GlobalKey();
   final _cardKey = GlobalKey();
-  final _editKey = GlobalKey();
   final _helpKey = GlobalKey();
   final _shareKey = GlobalKey();
 
@@ -89,14 +87,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       _maybeStartTour(states);
     } catch (e) {
       if (mounted) setState(() => _error = '$e'.replaceFirst('Exception: ', ''));
-    }
-  }
-
-  Future<void> _changeRivers() async {
-    final changed = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => const SetupScreen()));
-    if (changed == true) {
-      setState(() => _states = null);
-      _refresh();
     }
   }
 
@@ -199,7 +189,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final steps = [
       TourStep(_bannerKey, s.t('t1t'), s.t('t1b')),
       TourStep(_cardKey, s.t('t2t'), s.t('t2b')),
-      TourStep(_editKey, s.t('t3t'), s.t('t3b')),
       TourStep(_helpKey, s.t('t4t'), s.t('t4b')),
       TourStep(_shareKey, s.t('t5t'), s.t('t5b')),
       TourStep(navBarKey, s.t('t6t'), s.t('t6b')),
@@ -230,7 +219,24 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
     return Scaffold(
       appBar: AppBar(
-        title: PageTitle(s.t('appName')),
+        // A little taller, to hold the "safe" line under the name.
+        toolbarHeight: 64,
+        title: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          PageTitle(s.t('appName')),
+          if (states != null && states.isNotEmpty && worst == FloodStatus.normal)
+            // The answer to "am I safe?" when nothing is wrong.
+            FittedBox(
+              key: _bannerKey,
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: Row(children: [
+                Icon(Icons.check_circle, size: 15, color: FloodStatus.normal.ink),
+                const SizedBox(width: 4),
+                Text(s.t('safeShort'),
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: FloodStatus.normal.ink)),
+              ]),
+            ),
+        ]),
         actions: [
           if (app.store.demoMode)
             Padding(
@@ -266,8 +272,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               _banner(Icons.schedule, s.f('staleWarn', {'t': _fmtTime(at)}), FloodStatus.alert.chip, FloodStatus.alert.ink),
               const SizedBox(height: 12),
             ],
-            KeyedSubtree(key: _bannerKey, child: _hero(states, worst)),
-            const SizedBox(height: Dim.gap),
+            // When every river is normal the line under the app's name says so; the panel is
+            // only for a river that needs attention.
+            if (worst != FloodStatus.normal) ...[
+              KeyedSubtree(key: _bannerKey, child: _hero(states, worst)),
+              const SizedBox(height: Dim.gap),
+            ],
             // Help and "I am safe" appear once any watched river reaches Minor flood. They sit
             // right under the warning so nobody has to scroll for them.
             if (worst.rank >= FloodStatus.minor.rank) ...[
@@ -297,23 +307,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               ]),
               const SizedBox(height: Dim.gap),
             ],
-            Padding(
-              padding: const EdgeInsets.only(top: 4, bottom: 4),
-              child: Row(children: [
-                Expanded(
-                  child: Text(s.t('myRivers'),
-                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Palette.text)),
-                ),
-                TextButton.icon(
-                  key: _editKey,
-                  // No space on the right, so the word ends in line with the cards.
-                  style: TextButton.styleFrom(padding: const EdgeInsets.only(left: 12)),
-                  onPressed: _changeRivers,
-                  icon: const Icon(Icons.edit_outlined, size: 18),
-                  label: Text(s.t('edit'), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
-                ),
-              ]),
-            ),
             for (var i = 0; i < states.length; i++)
               i == 0 ? KeyedSubtree(key: _cardKey, child: _card(states[i])) : _card(states[i]),
             const SizedBox(height: 4),
@@ -360,14 +353,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     ];
   }
 
-  /// The answer to "am I safe?", first thing on the screen.
+  /// The warning at the top while a river is above normal.
   Widget _hero(List<StationState> states, FloodStatus worst) {
     final s = app.s;
-    final calm = worst == FloodStatus.normal;
     final raised = states.where((e) => e.status != FloodStatus.normal).toList(); // most serious first
-    final headline = calm
-        ? s.t('allSafe')
-        : s.f('riverAtLevel', {
+    final headline = s.f('riverAtLevel', {
             'river': raised.first.station.riverL,
             'place': raised.first.station.placeL,
             'status': s.status(raised.first.status),
@@ -377,13 +367,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       decoration: BoxDecoration(
         color: worst.chip,
         borderRadius: BorderRadius.circular(Dim.card),
-        border: calm ? null : Border.all(color: worst.strong, width: 2),
+        border: Border.all(color: worst.strong, width: 2),
       ),
-      child: Row(crossAxisAlignment: calm ? CrossAxisAlignment.center : CrossAxisAlignment.start, children: [
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         CircleAvatar(
           radius: 24,
           backgroundColor: worst.onChip,
-          child: Icon(calm ? Icons.check_rounded : Icons.warning_amber_rounded, size: 28, color: worst.chip),
+          child: Icon(Icons.warning_amber_rounded, size: 28, color: worst.chip),
         ),
         const SizedBox(width: 12),
         Expanded(
@@ -411,7 +401,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               ]),
               const SizedBox(height: 8),
             ],
-            Text(s.f('watchingN', {'n': '${states.length}'}), style: TextStyle(color: worst.onChip, fontSize: 13)),
           ]),
         ),
       ]),
