@@ -58,116 +58,186 @@ class _CriticalScreenState extends State<CriticalScreen> {
     const pale = Color(0xFFFFD9D9);
 
     Widget step(int n, String text) => Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            CircleAvatar(
-                radius: 13,
-                backgroundColor: Colors.white,
-                child: Text('$n', style: TextStyle(color: bg, fontWeight: FontWeight.w800, fontSize: 14))),
-            const SizedBox(width: 12),
-            Expanded(child: Text(text, style: const TextStyle(color: Colors.white, fontSize: 15, height: 1.4))),
-          ]),
-        );
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          CircleAvatar(
+            radius: 13,
+            backgroundColor: Colors.white,
+            child: Text(
+              '$n',
+              style: TextStyle(color: bg, fontWeight: FontWeight.w800, fontSize: 14),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(text, style: const TextStyle(color: Colors.white, fontSize: 16, height: 1.4)),
+          ),
+        ],
+      ),
+    );
 
     return Scaffold(
       backgroundColor: bg,
       body: SafeArea(
-        child: ListView(padding: const EdgeInsets.fromLTRB(22, 24, 22, 20), children: [
-          Row(children: [
-            CircleAvatar(
-                radius: 26,
-                backgroundColor: Colors.white,
-                child: Icon(Icons.warning_amber_rounded, color: bg, size: 30)),
-            const SizedBox(width: 12),
-            Text(s.status(status).toUpperCase(),
-                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
-          ]),
-          const SizedBox(height: 18),
-          Text(s.action(status),
-              style: const TextStyle(color: Colors.white, fontSize: 32, height: 1.1, fontWeight: FontWeight.w800)),
-          if (s.lang != 'si') ...[
-            const SizedBox(height: 6),
-            const Text('වහාම උස් ස්ථානයකට යන්න', style: TextStyle(color: pale, fontSize: 17, fontWeight: FontWeight.w600)),
-          ],
-          const SizedBox(height: 18),
-          if (st != null && st.level != null)
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(color: Colors.black26, borderRadius: BorderRadius.circular(16)),
-              child: Row(children: [
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('${st.station.riverL} · ${st.station.placeL}', style: const TextStyle(color: pale, fontSize: 13)),
-                    Text(fmtM(st.level!),
-                        style: const TextStyle(color: Colors.white, fontSize: 32, fontWeight: FontWeight.w800)),
-                  ]),
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(22, 24, 22, 20),
+          children: [
+            Row(
+              children: [
+                CircleAvatar(
+                  radius: 26,
+                  backgroundColor: Colors.white,
+                  child: Icon(Icons.warning_amber_rounded, color: bg, size: 30),
                 ),
-                if (st.ratePerHour != null && st.ratePerHour! > 0.02)
-                  Text('${s.t('rising')} ${st.ratePerHour!.toStringAsFixed(1)} m/hr',
-                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
-              ]),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    s.status(status).toUpperCase(),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 1.2,
+                    ),
+                  ),
+                ),
+              ],
             ),
-          const SizedBox(height: 18),
-          step(1, s.t('step1')),
-          step(2, s.t('step2')),
-          step(3, s.t('step3')),
-          const SizedBox(height: 18),
-          SizedBox(
-            height: 62,
-            child: FilledButton.icon(
-              style: FilledButton.styleFrom(
+            const SizedBox(height: 18),
+            Text(
+              s.action(status),
+              style: const TextStyle(color: Colors.white, fontSize: 30, height: 1.25, fontWeight: FontWeight.w800),
+            ),
+            if (s.lang != 'si') ...[
+              const SizedBox(height: 6),
+              const Text(
+                'වහාම උස් ස්ථානයකට යන්න',
+                style: TextStyle(color: pale, fontSize: 17, fontWeight: FontWeight.w600),
+              ),
+            ],
+            const SizedBox(height: 18),
+            if (st != null && st.level != null)
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(color: Colors.black26, borderRadius: BorderRadius.circular(16)),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${st.station.riverL} · ${st.station.placeL}',
+                      style: const TextStyle(color: pale, fontSize: 14),
+                    ),
+                    Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 14,
+                      children: [
+                        LevelText(st.level, color: Colors.white),
+                        if (st.ratePerHour != null && st.ratePerHour! > 0.02)
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.arrow_upward, color: Colors.white, size: 18),
+                              const SizedBox(width: 4),
+                              Flexible(
+                                child: Text(
+                                  '${s.t('rising')} ${st.ratePerHour!.toStringAsFixed(1)} m/hr',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            const SizedBox(height: 18),
+            step(1, s.t('step1')),
+            step(2, s.t('step2')),
+            step(3, s.t('step3')),
+            const SizedBox(height: 18),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(62),
                   backgroundColor: const Color(0xFF3B0606),
                   foregroundColor: Colors.white,
                   side: const BorderSide(color: Colors.white, width: 3),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
-              icon: const Icon(Icons.notifications_off, size: 26),
-              label: Text(s.t('stopAlarm'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-              onPressed: () async {
-                await Notifier.acknowledge(widget.deviceKey);
-                await app.store.p.setString('ack_${widget.deviceKey}', 'major');
-                if (context.mounted) Navigator.of(context).maybePop();
-              },
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                ),
+                icon: const Icon(Icons.notifications_off, size: 26),
+                label: Text(s.t('stopAlarm'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+                onPressed: () async {
+                  await Notifier.acknowledge(widget.deviceKey);
+                  await app.store.p.setString('ack_${widget.deviceKey}', 'major');
+                  if (context.mounted) Navigator.of(context).maybePop();
+                },
+              ),
             ),
-          ),
-          const SizedBox(height: 14),
-          SizedBox(
-            height: 58,
-            child: FilledButton.icon(
-              style: FilledButton.styleFrom(
+            const SizedBox(height: 14),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(58),
                   backgroundColor: Colors.white,
                   foregroundColor: bg,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
-              icon: const Icon(Icons.place_outlined),
-              label: Text(s.t('shelter'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-              onPressed: () => _open(Uri.parse('https://www.google.com/maps/search/?api=1&query=safety+centre+near+me')),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                ),
+                icon: const Icon(Icons.place_outlined),
+                label: Text(s.t('shelter'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                onPressed: () =>
+                    _open(Uri.parse('https://www.google.com/maps/search/?api=1&query=safety+centre+near+me')),
+              ),
             ),
-          ),
-          const SizedBox(height: 10),
-          Row(children: [
-            Expanded(child: _outline(s.t('callHelp'), () => _open(Uri.parse('tel:117')))),
-            const SizedBox(width: 10),
-            Expanded(child: _outline(s.t('imSafe'), _tellFamily)),
-          ]),
-          const SizedBox(height: 6),
-          TextButton(
-            onPressed: () => _open(Uri.parse('tel:0112136222')),
-            child: Text(s.t('busy117'), style: const TextStyle(color: pale)),
-          ),
-        ]),
+            const SizedBox(height: 10),
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(child: _outline(s.t('callHelp'), () => _open(Uri.parse('tel:117')))),
+                  const SizedBox(width: 10),
+                  Expanded(child: _outline(s.t('imSafe'), _tellFamily)),
+                ],
+              ),
+            ),
+            const SizedBox(height: 6),
+            TextButton(
+              onPressed: () => _open(Uri.parse('tel:0112136222')),
+              child: Text(
+                s.t('busy117'),
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: pale),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 
-  Widget _outline(String label, VoidCallback onTap) => SizedBox(
-        height: 56,
-        child: OutlinedButton(
-          style: OutlinedButton.styleFrom(
-            foregroundColor: Colors.white,
-            side: const BorderSide(color: Colors.white, width: 2),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          ),
-          onPressed: onTap,
-          child: Text(label, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700)),
-        ),
-      );
+  Widget _outline(String label, VoidCallback onTap) => ConstrainedBox(
+    constraints: const BoxConstraints(minHeight: 56),
+    child: OutlinedButton(
+      style: OutlinedButton.styleFrom(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        foregroundColor: Colors.white,
+        side: const BorderSide(color: Colors.white, width: 2),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      ),
+      onPressed: onTap,
+      child: Text(
+        label,
+        textAlign: TextAlign.center,
+        style: const TextStyle(fontWeight: FontWeight.w700),
+      ),
+    ),
+  );
 }

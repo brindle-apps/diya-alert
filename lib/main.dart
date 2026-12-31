@@ -12,6 +12,7 @@ import 'screens/setup.dart';
 import 'screens/welcome.dart';
 import 'services/monitor.dart';
 import 'services/notifications.dart';
+import 'theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -109,16 +110,6 @@ class _DiyaAppState extends State<DiyaApp> with WidgetsBindingObserver {
   @override
   void didChangePlatformBrightness() => _syncDark();
 
-  ThemeData _theme() => ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-            seedColor: const Color(0xFF1D5FD1),
-            brightness: Palette.dark ? Brightness.dark : Brightness.light,
-            surface: Palette.bg),
-        scaffoldBackgroundColor: Palette.bg,
-        useMaterial3: true,
-        appBarTheme: AppBarTheme(backgroundColor: Palette.bg, foregroundColor: Palette.text, elevation: 0),
-      );
-
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -134,7 +125,7 @@ class _DiyaAppState extends State<DiyaApp> with WidgetsBindingObserver {
           title: 'Flood Alert',
           debugShowCheckedModeBanner: false,
           navigatorKey: navigatorKey,
-          theme: _theme(),
+          theme: buildTheme(),
           home: start,
         );
       },

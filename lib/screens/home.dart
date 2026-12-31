@@ -10,6 +10,7 @@ import '../l10n/place_names.dart';
 import '../services/share_card.dart';
 import '../models/station.dart';
 import '../services/monitor.dart';
+import '../theme.dart';
 import '../widgets/app_nav_bar.dart';
 import '../widgets/common.dart';
 import 'critical.dart';
@@ -152,7 +153,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           child: FilledButton.icon(
             style: FilledButton.styleFrom(
               minimumSize: const Size.fromHeight(56),
-              backgroundColor: const Color(0xFFB3261E),
+              backgroundColor: Palette.sos,
               foregroundColor: Colors.white,
             ),
             onPressed: () => launchUrl(Uri.parse('tel:$number')),
@@ -222,14 +223,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final s = app.s;
-    final states = _states;
+    final states = _bySeverity(_states);
     final worst = states == null || states.isEmpty
         ? FloodStatus.normal
         : states.map((e) => e.status).reduce((a, b) => a.rank >= b.rank ? a : b);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(s.t('appName'), style: const TextStyle(fontWeight: FontWeight.w800)),
+        title: PageTitle(s.t('appName')),
         actions: [
           if (app.store.demoMode)
             Padding(
@@ -257,6 +258,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           if (_error != null) _banner(Icons.cloud_off, _error!, FloodStatus.major.chip, FloodStatus.major.ink),
+          if (_error != null && states != null) const SizedBox(height: 10),
           if (states == null && _error == null)
             const Padding(padding: EdgeInsets.all(48), child: Center(child: CircularProgressIndicator())),
           if (states != null) ...[
@@ -264,60 +266,57 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               _banner(Icons.schedule, s.f('staleWarn', {'t': _fmtTime(at)}), FloodStatus.alert.chip, FloodStatus.alert.ink),
               const SizedBox(height: 10),
             ],
-            KeyedSubtree(
-              key: _bannerKey,
-              child: worst == FloodStatus.normal
-                  ? _banner(Icons.check, s.t('allSafe'), FloodStatus.normal.chip, FloodStatus.normal.ink)
-                  : _banner(Icons.warning_amber_rounded, _alertLines(states), worst.chip, worst.ink),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(4, 10, 0, 10),
-              child: Row(children: [
-                Expanded(
-                  child: Text(s.f('watchingN', {'n': '${states.length}'}),
-                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Palette.muted)),
-                ),
-                OutlinedButton(key: _editKey, onPressed: _changeRivers, child: Text(s.t('edit'))),
-              ]),
-            ),
-            for (var i = 0; i < states.length; i++)
-              i == 0 ? KeyedSubtree(key: _cardKey, child: _card(states[i])) : _card(states[i]),
-            const SizedBox(height: 4),
-            // Help and "I am safe" appear once any watched river reaches Minor flood.
+            KeyedSubtree(key: _bannerKey, child: _hero(states, worst)),
+            const SizedBox(height: Dim.gap),
+            // Help and "I am safe" appear once any watched river reaches Minor flood. They sit
+            // right under the warning so nobody has to scroll for them.
             if (worst.rank >= FloodStatus.minor.rank) ...[
               Column(key: _helpKey, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 FilledButton.icon(
                   style: FilledButton.styleFrom(
                     minimumSize: const Size.fromHeight(60),
-                    backgroundColor: const Color(0xFFB3261E),
+                    backgroundColor: Palette.sos,
                     foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                   ),
                   onPressed: _getHelp,
-                  icon: const Icon(Icons.sos),
+                  icon: const Icon(Icons.sos, size: 28),
                   label: Text(s.t('needHelp'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                 ),
                 const SizedBox(height: 10),
                 FilledButton.icon(
                   style: FilledButton.styleFrom(
                     minimumSize: const Size.fromHeight(52),
-                    backgroundColor: const Color(0xFF1E6B45),
+                    backgroundColor: Palette.safe,
                     foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                   ),
                   onPressed: () => _send('${s.t('safeText')}\n${s.t('safeSent')} $kAppLink'),
                   icon: const Icon(Icons.favorite_outline),
-                  label: Text(s.t('tellFamily')),
+                  label: Text(s.t('tellFamily'), textAlign: TextAlign.center),
                 ),
               ]),
-              const SizedBox(height: 10),
+              const SizedBox(height: Dim.gap),
             ],
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 4, 0, 8),
+              child: Row(children: [
+                Expanded(
+                  child: Text(s.t('myRivers'),
+                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Palette.text)),
+                ),
+                TextButton.icon(
+                  key: _editKey,
+                  onPressed: _changeRivers,
+                  icon: const Icon(Icons.edit_outlined, size: 18),
+                  label: Text(s.t('edit'), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                ),
+              ]),
+            ),
+            for (var i = 0; i < states.length; i++)
+              i == 0 ? KeyedSubtree(key: _cardKey, child: _card(states[i])) : _card(states[i]),
+            const SizedBox(height: 4),
             OutlinedButton.icon(
               key: _shareKey,
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size.fromHeight(52),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-              ),
+              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
               // Shares the river status picture and text straight away.
               onPressed: () => ShareCard.share(states, s, '${_statusSummary(states)}\n\n${_ad()}'),
               icon: const Icon(Icons.share_outlined),
@@ -350,15 +349,62 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     return newest;
   }
 
+  /// Most serious river first; rivers at the same stage keep their usual order.
+  static List<StationState>? _bySeverity(List<StationState>? states) {
+    if (states == null) return null;
+    return [
+      for (final stage in FloodStatus.values.reversed) ...states.where((e) => e.status == stage),
+    ];
+  }
+
   /// One line for each river at Alert level or higher, most serious first.
-  String _alertLines(List<StationState> states) {
+  List<String> _alertLines(List<StationState> states) {
     final s = app.s;
     final raised = states.where((e) => e.status != FloodStatus.normal).toList()
       ..sort((a, b) => b.status.rank.compareTo(a.status.rank));
     return raised
         .map((e) => s.f('riverAtLevel',
             {'river': e.station.riverL, 'place': e.station.placeL, 'status': s.status(e.status)}))
-        .join('\n');
+        .toList();
+  }
+
+  /// The answer to "am I safe?", first thing on the screen.
+  Widget _hero(List<StationState> states, FloodStatus worst) {
+    final s = app.s;
+    final calm = worst == FloodStatus.normal;
+    final lines = calm ? [s.t('allSafe')] : _alertLines(states);
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: worst.chip,
+        borderRadius: BorderRadius.circular(Dim.card),
+        border: calm ? null : Border.all(color: worst.strong, width: 2),
+      ),
+      child: Row(crossAxisAlignment: calm ? CrossAxisAlignment.center : CrossAxisAlignment.start, children: [
+        CircleAvatar(
+          radius: 24,
+          backgroundColor: worst.ink,
+          child: Icon(calm ? Icons.check_rounded : Icons.warning_amber_rounded, size: 28, color: worst.chip),
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            // The most serious river is large, the others smaller below it.
+            for (var i = 0; i < lines.length; i++)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Text(lines[i],
+                    style: TextStyle(
+                        color: worst.ink,
+                        fontSize: i == 0 ? 18 : 14,
+                        height: 1.3,
+                        fontWeight: i == 0 ? FontWeight.w800 : FontWeight.w600)),
+              ),
+            Text(s.f('watchingN', {'n': '${states.length}'}), style: TextStyle(color: worst.ink, fontSize: 13)),
+          ]),
+        ),
+      ]),
+    );
   }
 
   Widget _banner(IconData icon, String text, Color bg, Color fg) => Container(
@@ -395,59 +441,63 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Material(
-        color: Palette.card,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
-          side: BorderSide(
-              color: status == FloodStatus.normal ? Palette.line : status.strong,
-              width: status == FloodStatus.normal ? 1 : 2),
-        ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(18),
-          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailScreen(state: st))),
-          child: Padding(
-            padding: const EdgeInsets.all(18),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(station.riverL, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-                    Text(
-                        st.latest == null ? station.placeL : '${station.placeL} · ${s.t('updated')} ${ago(st.latest!.time)}',
-                        style: TextStyle(fontSize: 13, color: Palette.muted)),
-                  ]),
-                ),
-                if (level != null) StatusChip(status),
+      padding: const EdgeInsets.only(bottom: Dim.gap),
+      child: AppCard(
+        border: status == FloodStatus.normal ? null : status.strong,
+        borderWidth: status == FloodStatus.normal ? 1 : 2,
+        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailScreen(state: st))),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(station.riverL, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                Text(station.placeL, style: TextStyle(fontSize: 14, color: Palette.muted)),
               ]),
-              const SizedBox(height: 12),
-              if (level != null) ...[
-                Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 10, children: [
-                  Text(fmtM(level), style: const TextStyle(fontSize: 36, fontWeight: FontWeight.w700)),
-                  TrendLabel(st.ratePerHour),
-                ]),
-                const SizedBox(height: 12),
-                LevelBar(station: station, level: level),
-                const SizedBox(height: 12),
-              ],
-              Text(detail, style: TextStyle(fontSize: 14, height: 1.45, color: Palette.text)),
-              if (danger) ...[
-                const SizedBox(height: 12),
-                SizedBox(
-                  width: double.infinity,
-                  height: 48,
-                  child: FilledButton(
-                    style: FilledButton.styleFrom(backgroundColor: status.strong),
-                    onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => CriticalScreen(deviceKey: station.deviceKey))),
-                    child: Text(s.t('whatToDo'), style: const TextStyle(fontWeight: FontWeight.w700)),
-                  ),
-                ),
-              ],
+            ),
+            if (level != null) ...[
+              const SizedBox(width: 8),
+              ConstrainedBox(constraints: const BoxConstraints(maxWidth: 150), child: StatusChip(status)),
+            ],
+          ]),
+          const SizedBox(height: 10),
+          if (level != null) ...[
+            Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 12, runSpacing: 2, children: [
+              LevelText(level),
+              TrendLabel(st.ratePerHour),
             ]),
-          ),
-        ),
+            const SizedBox(height: 10),
+            LevelBar(station: station, level: level),
+            const SizedBox(height: 12),
+          ],
+          Text(detail,
+              style: TextStyle(
+                  fontSize: 15,
+                  height: 1.45,
+                  color: Palette.text,
+                  fontWeight: status == FloodStatus.normal ? FontWeight.w400 : FontWeight.w600)),
+          const SizedBox(height: 8),
+          Row(children: [
+            Icon(Icons.schedule, size: 15, color: Palette.muted),
+            const SizedBox(width: 5),
+            Expanded(
+              child: Text(st.latest == null ? '' : '${s.t('updated')} ${ago(st.latest!.time)}',
+                  style: TextStyle(fontSize: 13, color: Palette.muted)),
+            ),
+            Icon(Icons.chevron_right, size: 20, color: Palette.muted),
+          ]),
+          if (danger) ...[
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                style: FilledButton.styleFrom(backgroundColor: status.strong, foregroundColor: Colors.white),
+                onPressed: () => Navigator.of(context)
+                    .push(MaterialPageRoute(builder: (_) => CriticalScreen(deviceKey: station.deviceKey))),
+                child: Text(s.t('whatToDo')),
+              ),
+            ),
+          ],
+        ]),
       ),
     );
   }

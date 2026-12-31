@@ -1,0 +1,162 @@
+import 'dart:convert';
+
+import 'package:diya_alert/app_state.dart';
+import 'package:diya_alert/data/store.dart';
+import 'package:diya_alert/main.dart';
+import 'package:diya_alert/models/station.dart';
+import 'package:diya_alert/screens/alert_page.dart';
+import 'package:diya_alert/screens/critical.dart';
+import 'package:diya_alert/screens/detail.dart';
+import 'package:diya_alert/screens/setup.dart';
+import 'package:diya_alert/widgets/common.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// One river at Major flood, one at Alert, one normal. Tests have no network, so the app
+/// falls back to this saved bulletin.
+String _bulletin() {
+  final now = DateTime.now();
+  Map<String, Object> gauge(String river, String place, List<double> stages, List<double> levels) => {
+    'key': place.toLowerCase(),
+    'river': river,
+    'station': place,
+    'alert': stages[0],
+    'minor': stages[1],
+    'major': stages[2],
+    'readings': [
+      for (var i = 0; i < levels.length; i++)
+        {'time': now.subtract(Duration(minutes: (levels.length - i) * 60)).toIso8601String(), 'level': levels[i]},
+    ],
+  };
+  return jsonEncode({
+    'issued': now.toIso8601String(),
+    'stations': [
+      gauge('Kalu Ganga', 'Ratnapura', [5.2, 7.5, 9.5], [1.8, 1.8]),
+      gauge('Kelani Ganga', 'Hanwella', [6.5, 7.5, 9], [6.4, 6.8]),
+      gauge('Mahaweli Ganga', 'Peradeniya', [5, 7, 8.5], [8.3, 8.7]),
+    ],
+  });
+}
+
+const _warnings =
+    '{"items":[{"title":"Flood Warning for Mahaweli River","date":"2026-12-28","time":"09:30",'
+    '"pdf":"a","level":"red"},{"title":"Withdrawal - Flood Warning for Mee Oya","date":"2026-12-26","time":"16:00",'
+    '"pdf":"b","level":""}]}';
+
+Future<void> _settle(WidgetTester t) async {
+  for (var i = 0; i < 4; i++) {
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+    await t.pump(const Duration(milliseconds: 400));
+  }
+}
+
+Future<void> _start(WidgetTester t, {String? lang = 'en', bool dark = false, bool watching = true}) async {
+  // A small phone with large text: the hardest layout.
+  t.view.physicalSize = const Size(360, 640);
+  t.view.devicePixelRatio = 1;
+  t.platformDispatcher.textScaleFactorTestValue = 1.3;
+  addTearDown(t.view.reset);
+  addTearDown(t.platformDispatcher.clearAllTestValues);
+  t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+    const MethodChannel('dexterous.com/flutter/local_notifications'),
+    (_) async => null,
+  );
+  SharedPreferences.setMockInitialValues({
+    if (lang != null) 'lang': lang,
+    if (watching) 'watched': ['ratnapura', 'hanwella', 'peradeniya'],
+    'walkthrough_seen': true,
+    'theme_mode': dark ? 'dark' : 'light',
+    'bulletin_json': _bulletin(),
+    'warnings_cache': _warnings,
+    'warned_ids': ['a', 'b'],
+    'family_numbers': ['0771234567'],
+    'quiet_on': true,
+  });
+  await t.runAsync(() async => app = AppState(await Store.open()));
+  await t.pumpWidget(const DiyaApp());
+  await _settle(t);
+}
+
+Future<void> _open(WidgetTester t, Widget page) async {
+  navigatorKey.currentState!.push(MaterialPageRoute<void>(builder: (_) => page));
+  await _settle(t);
+  await _scrollThrough(t);
+  navigatorKey.currentState!.pop();
+  await _settle(t);
+}
+
+/// Lists build only what is on screen, so scroll to lay out the rest.
+Future<void> _scrollThrough(WidgetTester t) async {
+  final lists = find.byType(Scrollable).hitTestable();
+  if (lists.evaluate().isEmpty) return;
+  for (var i = 0; i < 4; i++) {
+    await t.drag(lists.first, const Offset(0, -500), warnIfMissed: false);
+    await t.pump(const Duration(milliseconds: 100));
+  }
+}
+
+void main() {
+  setUpAll(AndroidFlutterLocalNotificationsPlugin.registerWith);
+
+  // A layout that does not fit throws in tests, so opening each screen is the check.
+  for (final lang in ['en', 'si', 'ta']) {
+    for (final dark in [false, true]) {
+      testWidgets('every screen fits: $lang, ${dark ? 'dark' : 'light'}, large text', (t) async {
+        await _start(t, lang: lang, dark: dark);
+        await _scrollThrough(t);
+        for (final tab in [1, 2, 3]) {
+          currentTab.value = tab;
+          await _settle(t);
+          await _scrollThrough(t);
+        }
+        currentTab.value = 0;
+        await _settle(t);
+        final st = (await t.runAsync(() async => app.repo.state((await app.repo.stations()).first)))!;
+        await _open(t, DetailScreen(state: st));
+        await _open(t, const SetupScreen());
+        await _open(t, const CriticalScreen(deviceKey: 'peradeniya'));
+        await _open(t, const AlertPage(status: FloodStatus.alert, deviceKey: 'hanwella'));
+        await t.pumpWidget(const SizedBox());
+      });
+    }
+    testWidgets('first run fits: $lang', (t) async {
+      await _start(t, lang: lang, watching: false);
+      expect(find.byType(SetupScreen), findsOneWidget);
+      await t.pumpWidget(const SizedBox());
+    });
+  }
+
+  testWidgets('welcome fits', (t) async {
+    await _start(t, lang: null, watching: false);
+    expect(find.text('தமிழ்'), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('home lists the most serious river first, with help above it', (t) async {
+    await _start(t);
+    double y(Finder f) => t.getTopLeft(f).dy;
+    final help = y(find.byIcon(Icons.sos));
+    expect(help, lessThan(y(find.text('Peradeniya'))));
+    expect(y(find.text('Peradeniya')), lessThan(y(find.text('Hanwella'))));
+    expect(y(find.text('Hanwella')), lessThan(y(find.text('Ratnapura'))));
+    await t.pumpWidget(const SizedBox());
+  });
+
+  test('level bar marker sits in the block of the stage the river is at', () {
+    const s = Station(
+      deviceKey: 'k',
+      location: 'R (P)',
+      region: 'r',
+      maxLevel: 12,
+      levels: [AlertLevel(FloodStatus.alert, 5), AlertLevel(FloodStatus.minor, 7), AlertLevel(FloodStatus.major, 9)],
+    );
+    expect(LevelBar.position(s, -0.5), 0);
+    expect(LevelBar.position(s, 2.5), closeTo(0.125, 1e-9));
+    expect(LevelBar.position(s, 5), closeTo(0.25, 1e-9)); // exactly at a stage counts as reached
+    expect(LevelBar.position(s, 8), closeTo(0.625, 1e-9));
+    expect(LevelBar.position(s, 99), 1);
+  });
+}

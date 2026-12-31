@@ -48,9 +48,16 @@ class Palette {
   static Color get line => _c(0xFFE1E7EF, 0xFF2D3C52);
   static Color get bg => _c(0xFFF5F7FA, 0xFF0D1520);
   static Color get card => _c(0xFFFFFFFF, 0xFF172232);
+  /// Outline of buttons and text fields: stronger than [line] so controls stand out.
+  static Color get edge => _c(0xFF7B8AA0, 0xFF6B7D97);
+  /// Pale blue behind icons and the selected tab.
+  static Color get tint => _c(0xFFE3EDFC, 0xFF1F3454);
   static Color get blue => _c(0xFF1D5FD1, 0xFF7DB2FF);
   /// Main action button fill (Save).
   static Color get action => _c(0xFF0F2A4A, 0xFF2F6BD6);
+  /// Emergency actions (SOS, call 117) and "I am safe". White text on both, in light and dark.
+  static const sos = Color(0xFFB3261E);
+  static const safe = Color(0xFF1E6B45);
   /// Pale fill under chart lines.
   static Color get chartFill => _c(0xFFDCE7FA, 0xFF22385C);
 }

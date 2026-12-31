@@ -8,6 +8,8 @@ import '../data/store.dart';
 import '../models/station.dart';
 import '../services/notifications.dart';
 import '../services/phone_numbers.dart';
+import '../theme.dart';
+import '../widgets/common.dart';
 import 'setup.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -80,11 +82,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final s = app.s;
     final nums = app.store.familyNumbers;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
+      padding: const EdgeInsets.all(16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(s.t('familyLabel'), style: const TextStyle(fontWeight: FontWeight.w600)),
-        const SizedBox(height: 2),
-        Text(s.t('familyHelp'), style: TextStyle(color: Palette.muted, fontSize: 13)),
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const IconBadge(Icons.family_restroom),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(s.t('familyLabel'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+              const SizedBox(height: 2),
+              Text(s.t('familyHelp'), style: TextStyle(fontSize: 14, height: 1.4, color: Palette.muted)),
+            ]),
+          ),
+        ]),
         const SizedBox(height: 8),
         if (nums.isNotEmpty)
           Wrap(spacing: 8, runSpacing: 4, children: [
@@ -107,18 +117,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Widget _group(List<Widget> children) => Container(
-        margin: const EdgeInsets.only(bottom: 16),
-        decoration: BoxDecoration(
-            color: Palette.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: Palette.line)),
-        child: Column(children: children),
+  Widget _group(List<Widget> children) => Padding(
+        padding: const EdgeInsets.only(bottom: Dim.section),
+        child: AppCard(
+          padding: EdgeInsets.zero,
+          child: Column(children: [
+            for (var i = 0; i < children.length; i++) ...[if (i > 0) const Divider(), children[i]],
+          ]),
+        ),
       );
 
   Widget _stage(FloodStatus st, String sub, bool? value, ValueChanged<bool>? onChanged) => ListTile(
         leading: Container(
-            width: 10,
+            width: 6,
             height: 40,
-            decoration: BoxDecoration(color: st.strong, borderRadius: BorderRadius.circular(5))),
+            decoration: BoxDecoration(color: st.strong, borderRadius: BorderRadius.circular(3))),
         title: Text(app.s.status(st), style: const TextStyle(fontWeight: FontWeight.w700)),
         // "Always on" sits under the text, not beside it: with large phone fonts a side label
         // squeezed the words into a narrow column.
@@ -165,11 +178,40 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) {
     final store = app.store;
     final s = app.s;
+    Widget hour(String label, int value, Future<void> Function(int) save) =>
+        Row(mainAxisSize: MainAxisSize.min, children: [
+          Text('$label  '),
+          DropdownButton<int>(
+            value: value,
+            items: [for (var h = 0; h < 24; h++) DropdownMenuItem(value: h, child: Text('${h.toString().padLeft(2, '0')}:00'))],
+            onChanged: (v) async {
+              await save(v!);
+              setState(() {});
+            },
+          ),
+        ]);
+    final languages = SegmentedButton<String>(
+      showSelectedIcon: false,
+      segments: const [
+        ButtonSegment(value: 'si', label: Text('සිංහල')),
+        ButtonSegment(value: 'ta', label: Text('தமிழ்')),
+        ButtonSegment(value: 'en', label: Text('English')),
+      ],
+      selected: {store.language ?? 'en'},
+      onSelectionChanged: (v) async {
+        await app.setLanguage(v.first);
+        setState(() {});
+      },
+    );
+
     return Scaffold(
-      appBar: AppBar(title: Text(s.t('settings'), style: const TextStyle(fontWeight: FontWeight.w700))),
-      body: ListView(padding: const EdgeInsets.fromLTRB(20, 4, 20, 24), children: [
+      appBar: AppBar(title: PageTitle(s.t('settings'))),
+      body: ListView(padding: const EdgeInsets.fromLTRB(Dim.page, 4, Dim.page, 24), children: [
+        SectionTitle(s.t('language')),
+        SizedBox(width: double.infinity, child: languages),
+        const SizedBox(height: Dim.section),
         Padding(
-          padding: const EdgeInsets.only(bottom: 14),
+          padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
           child: Text(s.t('settingsIntro'), style: TextStyle(color: Palette.muted, height: 1.5)),
         ),
         _group([
@@ -182,11 +224,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
             setState(() {});
           }),
           _stage(FloodStatus.major, s.t('stageMajorSub'), null, null),
-          
         ]),
+        SectionTitle(s.t('sendTest')),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final st in const [FloodStatus.alert, FloodStatus.minor, FloodStatus.major])
+            OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: st.ink,
+                backgroundColor: st.chip,
+                side: BorderSide(color: st.strong),
+              ),
+              onPressed: () => _test(st),
+              icon: const Icon(Icons.volume_up_outlined, size: 20),
+              label: Text(s.status(st)),
+            ),
+        ]),
+        const SizedBox(height: Dim.section),
         _group([
           SwitchListTile(
-            title: Text(s.t('earlyTitle'), style: const TextStyle(fontWeight: FontWeight.w600)),
+            secondary: const IconBadge(Icons.trending_up),
+            title: Text(s.t('earlyTitle')),
             subtitle: Text(s.t('earlySub')),
             value: store.earlyWarning,
             onChanged: (v) async {
@@ -194,97 +251,72 @@ class _SettingsScreenState extends State<SettingsScreen> {
               setState(() {});
             },
           ),
-          SwitchListTile(
-            title: Text(s.t('quietTitle'), style: const TextStyle(fontWeight: FontWeight.w600)),
-            subtitle: Text(s.t('quietSub')),
-            value: store.quietOn,
-            onChanged: (v) async {
-              await store.setQuietOn(v);
-              setState(() {});
-            },
-          ),
-          if (store.quietOn)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-              child: Row(children: [
-                Text('${s.t('quietFrom')} '),
-                DropdownButton<int>(
-                  value: store.quietFrom,
-                  items: [for (var h = 0; h < 24; h++) DropdownMenuItem(value: h, child: Text('${h.toString().padLeft(2, '0')}:00'))],
-                  onChanged: (v) async {
-                    await store.setQuiet(v!, store.quietTo);
-                    setState(() {});
-                  },
-                ),
-                const SizedBox(width: 16),
-                Text('${s.t('quietTo')} '),
-                DropdownButton<int>(
-                  value: store.quietTo,
-                  items: [for (var h = 0; h < 24; h++) DropdownMenuItem(value: h, child: Text('${h.toString().padLeft(2, '0')}:00'))],
-                  onChanged: (v) async {
-                    await store.setQuiet(store.quietFrom, v!);
-                    setState(() {});
-                  },
-                ),
-              ]),
+          Column(children: [
+            SwitchListTile(
+              secondary: const IconBadge(Icons.bedtime_outlined),
+              title: Text(s.t('quietTitle')),
+              subtitle: Text(s.t('quietSub')),
+              value: store.quietOn,
+              onChanged: (v) async {
+                await store.setQuietOn(v);
+                setState(() {});
+              },
             ),
+            if (store.quietOn)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                child: Wrap(spacing: 20, children: [
+                  hour(s.t('quietFrom'), store.quietFrom, (v) => store.setQuiet(v, store.quietTo)),
+                  hour(s.t('quietTo'), store.quietTo, (v) => store.setQuiet(store.quietFrom, v)),
+                ]),
+              ),
+          ]),
+        ]),
+        _group([
           ListTile(
-            title: Text(s.t('addRiver'), style: const TextStyle(fontWeight: FontWeight.w600)),
+            leading: const IconBadge(Icons.water_outlined),
+            title: Text(s.t('addRiver')),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SetupScreen())),
           ),
           _familyBlock(),
         ]),
-        _group([
-          ListTile(
-            title: Text(s.t('language'), style: const TextStyle(fontWeight: FontWeight.w600)),
-            trailing: SegmentedButton<String>(
-              showSelectedIcon: false,
-              segments: const [
-                ButtonSegment(value: 'si', label: Text('සිං')),
-                ButtonSegment(value: 'ta', label: Text('த')),
-                ButtonSegment(value: 'en', label: Text('EN')),
-              ],
-              selected: {store.language ?? 'en'},
-              onSelectionChanged: (v) async {
-                await app.setLanguage(v.first);
+        if (kShowDemo)
+          _group([
+            SwitchListTile(
+              secondary: const IconBadge(Icons.science_outlined),
+              title: Text(s.t('demo')),
+              subtitle: Text(s.t('demoSub')),
+              value: store.demoMode,
+              onChanged: (v) async {
+                await store.setDemoMode(v);
                 setState(() {});
               },
             ),
-          ),
-          if (kShowDemo)
-          SwitchListTile(
-            title: Text(s.t('demo'), style: const TextStyle(fontWeight: FontWeight.w600)),
-            subtitle: Text(s.t('demoSub')),
-            value: store.demoMode,
-            onChanged: (v) async {
-              await store.setDemoMode(v);
-              setState(() {});
-            },
-          ),
-          if (store.demoMode)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(s.t('demoStage'), style: TextStyle(color: Palette.muted, fontSize: 13)),
-                const SizedBox(height: 8),
-                Wrap(spacing: 8, runSpacing: 8, children: [
-                  for (final st in const [FloodStatus.normal, FloodStatus.alert, FloodStatus.minor, FloodStatus.major])
-                    ChoiceChip(
-                      label: Text(s.status(st)),
-                      selected: store.demoStage == st.name,
-                      onSelected: (_) async {
-                        await store.setDemoStage(st.name);
-                        setState(() {});
-                      },
-                    ),
+            if (store.demoMode)
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(s.t('demoStage'), style: TextStyle(color: Palette.muted, fontSize: 13)),
+                  const SizedBox(height: 8),
+                  Wrap(spacing: 8, runSpacing: 8, children: [
+                    for (final st in const [FloodStatus.normal, FloodStatus.alert, FloodStatus.minor, FloodStatus.major])
+                      ChoiceChip(
+                        label: Text(s.status(st)),
+                        selected: store.demoStage == st.name,
+                        onSelected: (_) async {
+                          await store.setDemoStage(st.name);
+                          setState(() {});
+                        },
+                      ),
+                  ]),
                 ]),
-              ]),
-            ),
-        ]),
+              ),
+          ]),
         _group([
           ListTile(
-            title: Text(s.t('howTo'), style: const TextStyle(fontWeight: FontWeight.w600)),
+            leading: const IconBadge(Icons.help_outline),
+            title: Text(s.t('howTo')),
             trailing: const Icon(Icons.chevron_right),
             onTap: () {
               currentTab.value = 0;
@@ -292,25 +324,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
             },
           ),
           ListTile(
-            title: Text(s.t('privacyPolicy'), style: const TextStyle(fontWeight: FontWeight.w600)),
+            leading: const IconBadge(Icons.lock_outline),
+            title: Text(s.t('privacyPolicy')),
             trailing: const Icon(Icons.open_in_new, size: 20),
             onTap: () => launchUrl(Uri.parse(kPrivacyUrl), mode: LaunchMode.externalApplication),
           ),
           ListTile(
-            title: Text(s.t('dataSource'), style: const TextStyle(fontWeight: FontWeight.w600)),
+            leading: const IconBadge(Icons.account_balance_outlined),
+            title: Text(s.t('dataSource')),
             subtitle: const Text('Disaster Management Centre (dmc.gov.lk)'),
             trailing: const Icon(Icons.open_in_new, size: 20),
             onTap: () => launchUrl(Uri.parse(kDmcUrl), mode: LaunchMode.externalApplication),
           ),
-        ]),
-        Padding(
-          padding: const EdgeInsets.only(top: 4, bottom: 4),
-          child: Text(s.t('sendTest'), style: const TextStyle(fontWeight: FontWeight.w700)),
-        ),
-        Wrap(spacing: 8, children: [
-          OutlinedButton(onPressed: () => _test(FloodStatus.alert), child: Text(s.status(FloodStatus.alert))),
-          OutlinedButton(onPressed: () => _test(FloodStatus.minor), child: Text(s.status(FloodStatus.minor))),
-          OutlinedButton(onPressed: () => _test(FloodStatus.major), child: Text(s.status(FloodStatus.major))),
         ]),
       ]),
     );

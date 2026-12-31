@@ -8,6 +8,8 @@ import '../services/monitor.dart';
 import '../services/nearby.dart';
 import '../services/notifications.dart';
 import '../services/search.dart';
+import '../theme.dart';
+import '../widgets/common.dart';
 
 class SetupScreen extends StatefulWidget {
   final bool firstRun;
@@ -126,17 +128,16 @@ class _SetupScreenState extends State<SetupScreen> with WidgetsBindingObserver {
       if (_nearMsg != null)
         Padding(
           padding: const EdgeInsets.only(bottom: 12),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(s.t(_nearMsg!), style: TextStyle(fontSize: 14, height: 1.4, color: Palette.text)),
-            if (_nearNeedsSettings)
-              TextButton(onPressed: openPhoneSettings, child: Text(s.t('openSettings'))),
-          ]),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(s.t(_nearMsg!), style: TextStyle(fontSize: 14, height: 1.4, color: Palette.text)),
+              if (_nearNeedsSettings) TextButton(onPressed: openPhoneSettings, child: Text(s.t('openSettings'))),
+            ],
+          ),
         ),
       if (list != null && list.isNotEmpty) ...[
-        Text(s.t('nearYou'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-        const SizedBox(height: 2),
-        Text(s.t('nearHint'), style: TextStyle(fontSize: 13, height: 1.4, color: Palette.muted)),
-        const SizedBox(height: 10),
+        SectionTitle(s.t('nearYou'), sub: s.t('nearHint')),
         for (final n in list) _tile(n.station, km: n.km),
         const Divider(height: 28),
       ],
@@ -205,122 +206,154 @@ class _SetupScreenState extends State<SetupScreen> with WidgetsBindingObserver {
         if (!didPop) _confirmDiscard();
       },
       child: Scaffold(
-      appBar: widget.firstRun ? null : AppBar(title: Text(s.t('addRiver'))),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            if (widget.firstRun) ...[
-              Text(s.t('whereLive'), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700)),
-              const SizedBox(height: 6),
-              Text(s.t('whereLiveSub'), style: TextStyle(fontSize: 15, height: 1.5, color: Palette.muted)),
-              const SizedBox(height: 18),
-            ],
-            if (_error != null)
-              Expanded(
-                child: Center(
-                  child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    Text(_error!, textAlign: TextAlign.center),
-                    const SizedBox(height: 12),
-                    FilledButton(onPressed: _load, child: Text(s.t('tryAgain'))),
-                  ]),
-                ),
-              )
-            else if (all == null)
-              const Expanded(child: Center(child: CircularProgressIndicator()))
-            else ...[
-              OutlinedButton.icon(
-                onPressed: _locating ? null : _findNearby,
-                icon: _locating
-                    ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Icon(Icons.my_location),
-                label: Text(s.t('nearMe')),
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(48),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(s.t('nearMeNote'), style: TextStyle(fontSize: 12, color: Palette.muted)),
-              const SizedBox(height: 10),
-              TextField(
-                decoration: InputDecoration(
-                  hintText: s.t('searchHint'),
-                  prefixIcon: const Icon(Icons.search),
-                  filled: true,
-                  fillColor: Palette.card,
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                ),
-                onChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
-              ),
-              const SizedBox(height: 10),
-              if (_query.isEmpty)
-                DropdownButtonFormField<String>(
-                  value: _region,
-                  decoration: InputDecoration(
-                    labelText: s.t('riverLabel'),
-                    filled: true,
-                    fillColor: Palette.card,
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                  ),
-                  items: [
-                    for (final r in _regions(all)) DropdownMenuItem(value: r, child: Text(localRiver(prettyName(r), app.s.lang))),
-                  ],
-                  onChanged: (v) => setState(() => _region = v),
-                ),
-              if (_picked.isNotEmpty) ...[
-                const SizedBox(height: 12),
-                Text(s.t('watchingNow'), style: TextStyle(fontSize: 13, color: Palette.muted)),
-                const SizedBox(height: 6),
-                Wrap(spacing: 8, runSpacing: 4, children: [
-                  for (final st in all.where((x) => _picked.contains(x.deviceKey)))
-                    InputChip(
-                      label: Text('${st.riverL} · ${st.placeL}'),
-                      onDeleted: () => setState(() => _picked.remove(st.deviceKey)),
+        appBar: widget.firstRun ? null : AppBar(title: PageTitle(s.t('addRiver'))),
+        body: SafeArea(
+          bottom: false,
+          child: _error != null
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(Dim.page),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.cloud_off, size: 48, color: Palette.muted),
+                        const SizedBox(height: 12),
+                        Text(_error!, textAlign: TextAlign.center),
+                        const SizedBox(height: 16),
+                        FilledButton(onPressed: _load, child: Text(s.t('tryAgain'))),
+                      ],
                     ),
-                ]),
-              ],
-              const SizedBox(height: 14),
-              Text(_query.isEmpty ? s.t('riversHere') : s.t('matches'),
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-              const SizedBox(height: 2),
-              Text(s.t('tickToWatch'), style: TextStyle(fontSize: 13, color: Palette.muted)),
-              const SizedBox(height: 10),
-              Expanded(
-                child: ListView(children: [
-                  if (_query.isEmpty) ..._nearSection(),
-                  for (final st in all.where((x) => _query.isEmpty
-                      ? x.region == _region
-                      : gaugeMatches(x.river, x.place, _query)))
-                    _tile(st),
-                ]),
-              ),
-              const SizedBox(height: 12),
-              if (_picked.isEmpty) ...[
-                Text(s.t('pickOne'),
+                  ),
+                )
+              : all == null
+              ? const Center(child: CircularProgressIndicator())
+              : _form(all),
+        ),
+        bottomNavigationBar: _error != null || all == null ? null : _footer(),
+      ),
+    );
+  }
+
+  /// Everything scrolls together, so the list of gauges keeps its room on small phones and
+  /// with large text; only the save button stays put.
+  Widget _form(List<Station> all) {
+    final s = app.s;
+    final chosen = all.where((x) => _picked.contains(x.deviceKey)).toList();
+    final shown = all.where((x) => _query.isEmpty ? x.region == _region : gaugeMatches(x.river, x.place, _query));
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(Dim.page, 16, Dim.page, 24),
+      children: [
+        if (widget.firstRun) ...[
+          Text(s.t('whereLive'), style: const TextStyle(fontSize: 28, height: 1.25, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 6),
+          Text(s.t('whereLiveSub'), style: TextStyle(fontSize: 16, height: 1.5, color: Palette.muted)),
+          const SizedBox(height: 20),
+        ],
+        FilledButton.icon(
+          onPressed: _locating ? null : _findNearby,
+          icon: _locating
+              ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+              : const Icon(Icons.my_location),
+          label: Text(s.t('nearMe'), textAlign: TextAlign.center),
+          style: FilledButton.styleFrom(
+            minimumSize: const Size.fromHeight(52),
+            backgroundColor: Palette.tint,
+            foregroundColor: Palette.blue,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(s.t('nearMeNote'), style: TextStyle(fontSize: 12, height: 1.4, color: Palette.muted)),
+        const SizedBox(height: 16),
+        TextField(
+          decoration: InputDecoration(hintText: s.t('searchHint'), prefixIcon: const Icon(Icons.search)),
+          onChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
+        ),
+        if (_query.isEmpty) ...[
+          const SizedBox(height: 14),
+          DropdownButtonFormField<String>(
+            value: _region,
+            isExpanded: true,
+            decoration: InputDecoration(labelText: s.t('riverLabel')),
+            items: [
+              for (final r in _regions(all))
+                DropdownMenuItem(value: r, child: Text(localRiver(prettyName(r), app.s.lang))),
+            ],
+            onChanged: (v) => setState(() => _region = v),
+          ),
+        ],
+        const SizedBox(height: Dim.section),
+        if (_query.isEmpty) ..._nearSection(),
+        SectionTitle(_query.isEmpty ? s.t('riversHere') : s.t('matches'), sub: s.t('tickToWatch')),
+        for (final st in shown) _tile(st),
+        if (chosen.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          SectionTitle(s.t('watchingNow')),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              for (final st in chosen)
+                InputChip(
+                  backgroundColor: Palette.card,
+                  label: Text('${st.riverL} · ${st.placeL}'),
+                  onDeleted: () => setState(() => _picked.remove(st.deviceKey)),
+                ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _footer() {
+    final s = app.s;
+    return Padding(
+      // Stay above the keyboard while searching.
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: Palette.card,
+          border: Border(top: BorderSide(color: Palette.line)),
+        ),
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(Dim.page, 12, Dim.page, 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (_picked.isEmpty) ...[
+                  Text(
+                    s.t('pickOne'),
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontWeight: FontWeight.w600, color: FloodStatus.major.ink)),
-                const SizedBox(height: 8),
-              ],
-              SizedBox(
-                height: 56,
-                child: FilledButton(
+                    style: TextStyle(fontWeight: FontWeight.w600, color: FloodStatus.major.ink),
+                  ),
+                  const SizedBox(height: 8),
+                ],
+                FilledButton(
                   style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(56),
                     backgroundColor: Palette.action,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    foregroundColor: Colors.white,
                   ),
                   onPressed: _picked.isEmpty || _saving ? null : _save,
                   child: _saving
                       ? const SizedBox(
-                          width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                      : Text('${s.t(widget.firstRun ? 'startWatching' : 'saveChanges')} (${_picked.length})',
-                          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                        )
+                      : Text(
+                          '${s.t(widget.firstRun ? 'startWatching' : 'saveChanges')} (${_picked.length})',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+                        ),
                 ),
-              ),
-            ],
-          ]),
+              ],
+            ),
+          ),
         ),
-      ),
       ),
     );
   }
@@ -330,16 +363,13 @@ class _SetupScreenState extends State<SetupScreen> with WidgetsBindingObserver {
     final sub = app.s.f('gauge', {'p': st.placeL});
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
-      child: Material(
-        color: Palette.card,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-          side: BorderSide(color: on ? Palette.blue : Palette.line, width: on ? 2 : 1),
-        ),
+      child: AppCard(
+        padding: EdgeInsets.zero,
+        border: on ? Palette.blue : null,
+        borderWidth: on ? 2 : 1,
         child: CheckboxListTile(
           value: on,
           controlAffinity: ListTileControlAffinity.leading,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           title: Text(st.riverL, style: const TextStyle(fontWeight: FontWeight.w600)),
           subtitle: Text(km == null ? sub : app.s.f('awayFmt', {'g': sub, 'd': formatDistance(km)})),
           onChanged: (v) => setState(() => v == true ? _picked.add(st.deviceKey) : _picked.remove(st.deviceKey)),
