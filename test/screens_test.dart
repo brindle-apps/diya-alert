@@ -168,6 +168,22 @@ void main() {
     await t.pumpWidget(const SizedBox());
   });
 
+  for (final lang in ['en', 'si', 'ta']) {
+    testWidgets('home says when notifications are switched off: $lang', (t) async {
+      await _start(t, lang: lang);
+      expect(find.byIcon(Icons.notifications_off_outlined), findsNothing);
+      t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        const MethodChannel('dexterous.com/flutter/local_notifications'),
+        (c) async => c.method == 'areNotificationsEnabled' ? false : null,
+      );
+      currentTab.value = 1;
+      await _settle(t);
+      expect(find.byIcon(Icons.notifications_off_outlined), findsOneWidget);
+      currentTab.value = 0;
+      await t.pumpWidget(const SizedBox());
+    });
+  }
+
   testWidgets('with many rivers raised, the panel names the worst and counts the rest', (t) async {
     await _start(t, many: true);
     // 1 major (Peradeniya), 2 minor (even extras), 4 alert (odd extras and Hanwella).

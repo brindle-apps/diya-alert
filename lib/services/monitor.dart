@@ -8,6 +8,7 @@ import '../l10n/strings.dart';
 import '../l10n/place_names.dart';
 import '../models/station.dart';
 import '../data/warnings.dart';
+import 'alert_text.dart';
 import 'notifications.dart';
 
 /// Checks every watched river and sends the right kind of alert.
@@ -23,6 +24,9 @@ class Monitor {
   static const fastRise = 0.3; // metres per hour
 
   static Future<List<StationState>> run(Store store, {Repository? repo}) async {
+    // The background check runs separately and saves what it has already announced. Read that first,
+    // or opening the app would ring again for an alert the person has just seen.
+    await store.p.reload();
     final r = repo ?? Repository(store);
     final s = S(store.language ?? 'en');
     final states = await r.watchedStates();
@@ -32,18 +36,34 @@ class Monitor {
       final rivers = states.map((e) => e.station.region).toList();
       final seenKey = 'warned_ids';
       final seen = store.p.getStringList(seenKey) ?? <String>[];
-      final fresh = (await WarningsApi.load(store))
+      final all = await WarningsApi.load(store);
+      final fresh = all
           .where((w) => !seen.contains(w.id) && (w.time == null || DateTime.now().difference(w.time!).inHours < 36))
           .toList();
-      if (seen.isEmpty && fresh.isNotEmpty) {
-        // First run on this phone: remember what exists without announcing old warnings.
+      if (!store.p.containsKey(seenKey)) {
+        // First run on this phone: remember what exists without announcing old warnings. Saved even
+        // when there are none, so that the next one is announced.
         await store.p.setStringList(seenKey, fresh.map((w) => w.id).toList());
       } else {
         final done = <String>[];
         for (final w in fresh) {
           done.add(w.id);
-          // Official warnings are never held back at night.
-          if (w.mentions(rivers)) {
+          final mine = w.riversNamed(rivers).toSet();
+          if (mine.isEmpty) continue;
+          // The list is newest first, so what comes before this one was published after it.
+          final newer = all.take(all.indexOf(w));
+          if (newer.any((n) => n.ended && n.riversNamed(mine).isNotEmpty)) continue;
+          if (w.ended) {
+            // Stop any alarm for the warning that has ended, then say so once, quietly.
+            await Notifier.acknowledgeWarnings(
+                all.skip(all.indexOf(w)).where((o) => o.riversNamed(mine).isNotEmpty).map((o) => o.id));
+            await Notifier.warningEnded(
+                id: w.id,
+                title: s.t('warnEnded'),
+                body: s.f('warnNotifBody', {'t': w.title}),
+                silent: store.inQuietHours());
+          } else {
+            // Official warnings are never held back at night.
             await Notifier.warning(id: w.id, title: s.t('warnNotif'), body: s.f('warnNotifBody', {'t': w.title}), rank: w.rank);
           }
         }
@@ -60,11 +80,6 @@ class Monitor {
       final where = '${localRiver(station.river, s.lang)} · ${localPlace(station.place, s.lang)}';
       final lv = '${level.toStringAsFixed(2)} m';
       final rate = st.ratePerHour;
-      final trend = rate == null
-          ? ''
-          : rate > 0.02
-              ? ' ${s.t('rising')} ${rate.toStringAsFixed(1)} m/hr.'
-              : '';
 
       // Safety check: while a river stays at Major or above, ask "are you safe?" every 30 minutes
       // until the person answers "I'm safe".
@@ -91,9 +106,9 @@ class Monitor {
         }
       }
       // Quiet hours only silence low-importance notes (early warnings, all-clear). Alert, Minor,
-      // Major and every official warning always come through, day or night.
+      // Major and every official warning always come through, day or night. An all-clear is still
+      // shown at night, without sound: it also stops the alarm, and the next rise rings again.
       final quiet = store.inQuietHours() && now.rank < FloodStatus.alert.rank;
-      if (quiet && (now.rank != last.rank)) continue;
       final seen = store.p.getString('ack_${station.deviceKey}') == now.name;
       if (now.rank > last.rank || (now == last && now.rank >= FloodStatus.major.rank && !seen)) {
         final allowed = switch (now) {
@@ -106,7 +121,7 @@ class Monitor {
             station: station,
             status: now,
             title: '${s.status(now)} · $where',
-            body: '$lv.$trend ${s.action(now)}',
+            body: floodBody(st, s),
             okLabel: s.t('ok'),
           );
         }
@@ -121,6 +136,7 @@ class Monitor {
           body: now == FloodStatus.normal
               ? s.f('backNormal', {'lv': lv})
               : '${s.f('goingDown', {'lv': lv})}${s.action(now)}',
+          silent: quiet,
         );
       } else if (now == FloodStatus.normal && store.earlyWarning && !quiet) {
         final alert = station.levelFor(FloodStatus.alert)?.value;

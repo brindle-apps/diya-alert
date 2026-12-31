@@ -1,0 +1,15 @@
+<!-- Status bar icon: a house above water, like the logo. Android uses only its shape. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M12,2 L3,9.5 H5.5 V15 H18.5 V9.5 H21 Z" />
+    <path
+        android:pathData="M2,19 C4,17 6,17 8,19 S12,21 14,19 S18,17 20,19 S21.5,20.3 22,20.3"
+        android:strokeWidth="2.2"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round" />
+</vector>

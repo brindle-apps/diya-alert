@@ -11,6 +11,7 @@ import '../l10n/place_names.dart';
 import '../services/share_card.dart';
 import '../models/station.dart';
 import '../services/monitor.dart';
+import '../services/notifications.dart';
 import '../theme.dart';
 import '../widgets/app_nav_bar.dart';
 import '../widgets/common.dart';
@@ -30,6 +31,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   String? _error;
   OfficialWarning? _latest;
   Timer? _timer;
+  bool _notifOff = false;
   bool _tourDue = !app.store.walkthroughSeen;
 
   // Things the guided tour points at.
@@ -82,6 +84,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   Future<void> _refresh() async {
     try {
+      final off = !await Notifier.enabled();
+      if (mounted && off != _notifOff) setState(() => _notifOff = off);
       // Monitor.run fetches the readings and also sends any notifications due.
       final states = await Monitor.run(app.store);
       if (mounted) setState(() {
@@ -292,6 +296,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           if (_error != null && states != null) const SizedBox(height: 12),
           if (states == null && _error == null)
             const Padding(padding: EdgeInsets.all(48), child: Center(child: CircularProgressIndicator())),
+          // Without permission no alert can reach the person, so say so before anything else.
+          if (_notifOff) ...[
+            InkWell(
+              borderRadius: BorderRadius.circular(14),
+              onTap: () async {
+                await Notifier.requestPermissions();
+                await _refresh();
+              },
+              child: _banner(Icons.notifications_off_outlined, s.t('notifOff'), FloodStatus.major.chip, FloodStatus.major.onChip),
+            ),
+            const SizedBox(height: 12),
+          ],
           if (states != null) ...[
             if (_newest(states) case final at? when DateTime.now().difference(at).inHours >= 6) ...[
               _banner(Icons.schedule, s.f('staleWarn', {'t': _fmtTime(at)}), FloodStatus.alert.chip, FloodStatus.alert.ink),
