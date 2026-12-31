@@ -160,7 +160,7 @@ void main() {
     await _start(t);
     double y(Finder f) => t.getTopLeft(f).dy;
     final help = y(find.byIcon(Icons.sos));
-    expect(help, lessThan(y(find.text('Peradeniya'))));
+    expect(help, lessThan(844)); // floating, so on screen without scrolling
     expect(y(find.text('Peradeniya')), lessThan(y(find.text('Hanwella'))));
     expect(y(find.text('Hanwella')), lessThan(y(find.text('Ratnapura'))));
     await t.pumpWidget(const SizedBox());

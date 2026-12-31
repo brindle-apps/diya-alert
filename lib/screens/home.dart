@@ -261,25 +261,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               padding: const EdgeInsets.only(right: 4),
               child: Chip(label: Text(s.t('demo')), visualDensity: VisualDensity.compact),
             ),
-          // A bell with a count, like an unread message, for raised rivers besides the one in
-          // the warning.
-          if (others.isNotEmpty)
-            IconButton(
-              tooltip: s.t('otherTitle'),
-              onPressed: () => _showOthers(others),
-              icon: TweenAnimationBuilder<double>(
-                tween: Tween(begin: 0.4, end: 1),
-                duration: const Duration(milliseconds: 700),
-                curve: Curves.elasticOut,
-                builder: (_, v, child) => Transform.scale(scale: v, child: child),
-                child: Badge(
-                  label: Text('${others.length}'),
-                  backgroundColor: Palette.sos,
-                  textColor: Colors.white,
-                  child: Icon(Icons.notifications_active_outlined, color: Palette.blue),
-                ),
-              ),
-            ),
           // Light / dark. Until it is tapped the app follows the phone's setting.
           IconButton(
             tooltip: Palette.dark ? s.t('themeLight') : s.t('themeDark'),
@@ -293,12 +274,34 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           ),
         ],
       ),
+      // Float in the corner so they stay in reach however far the list is scrolled: a bell
+      // counting the other raised rivers, then "I am safe" and help once any river reaches
+      // Minor flood.
+      floatingActionButton: others.isEmpty && worst.rank < FloodStatus.minor.rank
+          ? null
+          : Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
+              if (others.isNotEmpty)
+                _roundButton(Icons.notifications_active_outlined, s.t('otherShort'), Palette.tint, Palette.blue,
+                    () => _showOthers(others), count: others.length),
+              if (worst.rank >= FloodStatus.minor.rank) ...[
+                const SizedBox(height: 10),
+                Column(key: _helpKey, mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
+                  _roundButton(Icons.favorite_outline, s.t('safeLabel'), const Color(0xFFC8E6C9), const Color(0xFF1B5E20),
+                      () => _send('${s.t('safeText')}\n${s.t('safeSent')} $kAppLink')),
+                  const SizedBox(height: 10),
+                  _roundButton(Icons.sos, s.t('needHelp'), const Color(0xFFFFCDD2), const Color(0xFF8E1B1B), _getHelp),
+                ]),
+              ],
+            ]),
       body: RefreshIndicator(
         onRefresh: _refresh,
         // Not a lazy list: the tour needs every control to exist.
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: Dim.pagePadding,
+          // Room at the end so the floating buttons never cover the last card.
+          padding: others.isEmpty && worst.rank < FloodStatus.minor.rank
+              ? Dim.pagePadding
+              : Dim.pagePadding.copyWith(bottom: 310),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           if (_error != null) _banner(Icons.cloud_off, _error!, FloodStatus.major.chip, FloodStatus.major.onChip),
           if (_error != null && states != null) const SizedBox(height: 12),
@@ -313,19 +316,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             // only for a river that needs attention.
             if (worst != FloodStatus.normal) ...[
               KeyedSubtree(key: _bannerKey, child: _hero(states, worst)),
-              const SizedBox(height: Dim.gap),
-            ],
-            // Help and "I am safe" appear once any watched river reaches Minor flood. They sit
-            // right under the warning so nobody has to scroll for them.
-            if (worst.rank >= FloodStatus.minor.rank) ...[
-              // Pastel red for help, pastel green for safe, with dark icons on both.
-              Row(key: _helpKey, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Expanded(child: _roundButton(Icons.sos, s.t('needHelp'), const Color(0xFFFFCDD2), const Color(0xFF8E1B1B), _getHelp)),
-                Expanded(
-                  child: _roundButton(Icons.favorite_outline, s.t('safeLabel'), const Color(0xFFC8E6C9), const Color(0xFF1B5E20),
-                      () => _send('${s.t('safeText')}\n${s.t('safeSent')} $kAppLink')),
-                ),
-              ]),
               const SizedBox(height: Dim.gap),
             ],
             for (var i = 0; i < states.length; i++)
@@ -374,20 +364,42 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     ];
   }
 
-  /// A small round icon with its name underneath.
-  Widget _roundButton(IconData icon, String label, Color fill, Color ink, VoidCallback onTap) => Semantics(
+  /// A floating round button with its name on a small label underneath.
+  Widget _roundButton(IconData icon, String label, Color fill, Color ink, VoidCallback onTap, {int? count}) => Semantics(
         button: true,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(Dim.card),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
           onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(4),
+          child: SizedBox(
+            width: 104,
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              CircleAvatar(radius: 28, backgroundColor: fill, child: Icon(icon, size: 28, color: ink)),
-              const SizedBox(height: 6),
-              Text(label,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 13, height: 1.3, fontWeight: FontWeight.w700, color: Palette.text)),
+              FloatingActionButton(
+                heroTag: label,
+                backgroundColor: fill,
+                foregroundColor: ink,
+                shape: const CircleBorder(),
+                onPressed: onTap,
+                child: count == null
+                    ? Icon(icon, size: 28)
+                    : Badge(
+                        label: Text('$count'),
+                        backgroundColor: Palette.sos,
+                        textColor: Colors.white,
+                        child: Icon(icon, size: 28),
+                      ),
+              ),
+              const SizedBox(height: 4),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: Palette.card,
+                  border: Border.all(color: Palette.line),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(label,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 12, height: 1.25, fontWeight: FontWeight.w700, color: Palette.text)),
+              ),
             ]),
           ),
         ),
