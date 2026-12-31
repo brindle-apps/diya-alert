@@ -3,19 +3,11 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:in_app_update/in_app_update.dart';
 
-import '../data/store.dart';
-
 enum UpdateStage { none, available, downloading, ready }
 
 /// Asks Google Play whether a newer version is out, and downloads it when the person agrees.
 /// Works only in copies installed from Google Play; anywhere else it stays at [UpdateStage.none].
 class AppUpdate {
-  AppUpdate(this._store);
-
-  /// After "Not now" the same version is not offered again for this long.
-  static const snooze = Duration(days: 3);
-
-  final Store _store;
   final stage = ValueNotifier<UpdateStage>(UpdateStage.none);
   StreamSubscription<InstallStatus>? _progress;
   AppUpdateInfo? _info;
@@ -29,9 +21,7 @@ class AppUpdate {
       stage.value = switch (info.installStatus) {
         InstallStatus.downloaded => UpdateStage.ready,
         InstallStatus.pending || InstallStatus.downloading || InstallStatus.installing => UpdateStage.downloading,
-        _ when info.updateAvailability == UpdateAvailability.updateAvailable &&
-              !_store.updateSnoozed(info.availableVersionCode ?? 0, snooze) =>
-          UpdateStage.available,
+        _ when info.updateAvailability == UpdateAvailability.updateAvailable => UpdateStage.available,
         _ => UpdateStage.none,
       };
     } catch (_) {
@@ -76,8 +66,7 @@ class AppUpdate {
         case AppUpdateResult.success:
           finish(UpdateStage.ready);
         case AppUpdateResult.userDeniedUpdate:
-          unawaited(later());
-          finish(UpdateStage.none);
+          finish(UpdateStage.available);
         case AppUpdateResult.inAppUpdateFailed:
           finish(UpdateStage.available, ok: false);
       }
@@ -86,12 +75,6 @@ class AppUpdate {
     await _progress?.cancel();
     _busy = false;
     return ok;
-  }
-
-  /// "Not now".
-  Future<void> later() async {
-    stage.value = UpdateStage.none;
-    await _store.snoozeUpdate(_info?.availableVersionCode ?? 0);
   }
 
   /// Closes the app, installs the downloaded version and opens it again.

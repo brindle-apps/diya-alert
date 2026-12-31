@@ -32,18 +32,6 @@ class Store {
   bool get walkthroughSeen => p.getBool('walkthrough_seen') ?? false;
   Future<void> setWalkthroughSeen() => p.setBool('walkthrough_seen', true);
 
-  /// "Not now" on the update card: remembers which version was put off, and when.
-  Future<void> snoozeUpdate(int version) async {
-    await p.setInt('update_later_version', version);
-    await p.setInt('update_later_at', DateTime.now().millisecondsSinceEpoch);
-  }
-
-  bool updateSnoozed(int version, Duration length) {
-    final at = p.getInt('update_later_at');
-    if (at == null || p.getInt('update_later_version') != version) return false;
-    return DateTime.now().millisecondsSinceEpoch - at < length.inMilliseconds;
-  }
-
   List<String> get watched => p.getStringList(_kWatched) ?? const [];
   Future<void> setWatched(List<String> keys) => p.setStringList(_kWatched, keys);
 

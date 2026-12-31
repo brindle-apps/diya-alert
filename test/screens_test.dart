@@ -11,6 +11,7 @@ import 'package:diya_alert/screens/settings.dart';
 import 'package:diya_alert/screens/setup.dart';
 import 'package:diya_alert/theme.dart';
 import 'package:diya_alert/widgets/common.dart';
+import 'package:diya_alert/widgets/update_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -172,13 +173,13 @@ void main() {
     );
     addTearDown(() => t.binding.defaultBinaryMessenger.setMockMethodCallHandler(play, null));
     await _start(t);
-    expect(find.text('A new version is ready'), findsNothing); // Peradeniya is at Major flood
+    expect(find.byType(UpdateButton).hitTestable(), findsNothing); // Peradeniya is at Major flood
     await app.store.setWatched(['ratnapura']);
     currentTab.value = 1;
     await _settle(t);
     currentTab.value = 0;
     await _settle(t);
-    expect(find.text('A new version is ready'), findsOneWidget);
+    expect(find.byType(UpdateButton).hitTestable(), findsOneWidget);
     await t.pumpWidget(const SizedBox());
   });
 
