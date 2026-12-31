@@ -298,11 +298,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             // Help and "I am safe" appear once any watched river reaches Minor flood. They sit
             // right under the warning so nobody has to scroll for them.
             if (worst.rank >= FloodStatus.minor.rank) ...[
-              // Red for help, green for safe.
+              // Pastel red for help, pastel green for safe, with dark icons on both.
               Row(key: _helpKey, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Expanded(child: _roundButton(Icons.sos, s.t('needHelp'), Palette.sos, _getHelp)),
+                Expanded(child: _roundButton(Icons.sos, s.t('needHelp'), const Color(0xFFFFCDD2), const Color(0xFF8E1B1B), _getHelp)),
                 Expanded(
-                  child: _roundButton(Icons.favorite_outline, s.t('tellFamily'), Palette.safe,
+                  child: _roundButton(Icons.favorite_outline, s.t('imSafe'), const Color(0xFFC8E6C9), const Color(0xFF1B5E20),
                       () => _send('${s.t('safeText')}\n${s.t('safeSent')} $kAppLink')),
                 ),
               ]),
@@ -355,7 +355,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   /// A small round icon with its name underneath.
-  Widget _roundButton(IconData icon, String label, Color color, VoidCallback onTap) => Semantics(
+  Widget _roundButton(IconData icon, String label, Color fill, Color ink, VoidCallback onTap) => Semantics(
         button: true,
         child: InkWell(
           borderRadius: BorderRadius.circular(Dim.card),
@@ -363,7 +363,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           child: Padding(
             padding: const EdgeInsets.all(4),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              CircleAvatar(radius: 28, backgroundColor: color, child: Icon(icon, size: 28, color: Colors.white)),
+              CircleAvatar(radius: 28, backgroundColor: fill, child: Icon(icon, size: 28, color: ink)),
               const SizedBox(height: 6),
               Text(label,
                   textAlign: TextAlign.center,
