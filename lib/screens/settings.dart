@@ -303,7 +303,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
         if (store.notifyMinor) s.status(FloodStatus.minor),
         s.status(FloodStatus.major),
       ];
-      final family = store.familyNumbers;
       return [
         SectionTitle(s.t('language')),
         SizedBox(width: double.infinity, child: languages),
@@ -313,7 +312,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               const SettingsScreen(section: SettingsSection.alerts)),
           item(Icons.water_outlined, s.t('myRivers'), s.f('watchingN', {'n': '${store.watched.length}'}),
               const SetupScreen()),
-          item(Icons.family_restroom, s.t('familyLabel'), family.isEmpty ? s.t('familyHelp') : family.join(', '),
+          item(Icons.family_restroom, s.t('familyLabel'), s.t('familyHelp'),
               const SettingsScreen(section: SettingsSection.family)),
           item(Icons.bedtime_outlined, s.t('extraAlerts'), '${s.t('earlyTitle')}, ${s.t('quietTitle')}',
               const SettingsScreen(section: SettingsSection.extra)),

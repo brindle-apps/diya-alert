@@ -186,6 +186,8 @@ void main() {
     await _settle(t);
     final scroll = t.state<ScrollableState>(find.byType(Scrollable).hitTestable().first);
     expect(scroll.position.maxScrollExtent, 0);
+    // The numbers are private: the menu doesn't show them.
+    expect(find.textContaining('0771234567'), findsNothing);
     await t.tap(find.text('Family phone numbers'));
     await _settle(t);
     expect(find.text('0771234567'), findsWidgets);
