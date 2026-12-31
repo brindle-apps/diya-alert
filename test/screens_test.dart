@@ -156,6 +156,32 @@ void main() {
     await t.pumpWidget(const SizedBox());
   });
 
+  testWidgets('a new version is offered on Home, but not during a flood', (t) async {
+    const play = MethodChannel('de.ffuf.in_app_update/methods');
+    t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      play,
+      (_) async => {
+        'updateAvailability': 2,
+        'immediateAllowed': true,
+        'flexibleAllowed': true,
+        'availableVersionCode': 50,
+        'installStatus': 0,
+        'packageName': 'lk.diyaalert.diya_alert',
+        'updatePriority': 0,
+      },
+    );
+    addTearDown(() => t.binding.defaultBinaryMessenger.setMockMethodCallHandler(play, null));
+    await _start(t);
+    expect(find.text('A new version is ready'), findsNothing); // Peradeniya is at Major flood
+    await app.store.setWatched(['ratnapura']);
+    currentTab.value = 1;
+    await _settle(t);
+    currentTab.value = 0;
+    await _settle(t);
+    expect(find.text('A new version is ready'), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+  });
+
   testWidgets('home has help in reach, and River levels lists the most serious river first', (t) async {
     await _start(t);
     double y(Finder f) => t.getTopLeft(f).dy;
