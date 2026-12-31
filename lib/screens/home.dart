@@ -6,7 +6,6 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../app_state.dart';
 import '../config.dart';
-import '../data/warnings.dart';
 import '../l10n/place_names.dart';
 import '../services/share_card.dart';
 import '../models/station.dart';
@@ -31,7 +30,6 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   List<StationState>? _states;
   String? _error;
-  OfficialWarning? _latest;
   Timer? _timer;
   bool _notifOff = false;
   bool _tourDue = !app.store.walkthroughSeen;
@@ -100,8 +98,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         _error = null;
       });
       _maybeStartTour(states);
-      final warnings = await WarningsApi.load(app.store);
-      if (mounted) setState(() => _latest = warnings.firstOrNull);
     } catch (e) {
       if (mounted) setState(() => _error = '$e'.replaceFirst('Exception: ', ''));
     }
@@ -348,7 +344,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               ],
               const SizedBox(height: Dim.gap),
               _tiles(states.length),
-              if (_latest case final w?) ...[const SizedBox(height: Dim.gap), _latestWarning(w)],
               ValueListenableBuilder(
                 valueListenable: _update.stage,
                 builder: (context, stage, _) =>
@@ -563,24 +558,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       ),
     ]);
   }
-
-  /// The newest DMC warning, so it is seen without opening its tab.
-  Widget _latestWarning(OfficialWarning w) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        const SizedBox(height: 4),
-        SectionTitle(app.s.t('latestWarning')),
-        AppCard(
-          key: const ValueKey('tile-latest'),
-          onTap: () => currentTab.value = 2,
-          child: Row(children: [
-            const IconBadge(Icons.campaign_outlined),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(w.title, style: const TextStyle(fontSize: 15, height: 1.35, fontWeight: FontWeight.w700)),
-            ),
-            Icon(Icons.chevron_right, color: Palette.muted),
-          ]),
-        ),
-      ]);
 
   /// The warning at the top while a river is above normal.
   Widget _hero(List<StationState> states, FloodStatus worst) {
