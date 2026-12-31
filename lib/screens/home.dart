@@ -298,28 +298,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             // Help and "I am safe" appear once any watched river reaches Minor flood. They sit
             // right under the warning so nobody has to scroll for them.
             if (worst.rank >= FloodStatus.minor.rank) ...[
-              Column(key: _helpKey, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                FilledButton.icon(
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size.fromHeight(60),
-                    // White in dark mode, so it stands apart from the solid red panel above it.
-                    backgroundColor: Palette.dark ? Colors.white : Palette.sos,
-                    foregroundColor: Palette.dark ? Palette.sos : Colors.white,
-                  ),
-                  onPressed: _getHelp,
-                  icon: const Icon(Icons.sos, size: 28),
-                  label: Text(s.t('needHelp'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-                ),
-                const SizedBox(height: 12),
-                FilledButton.icon(
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size.fromHeight(52),
-                    backgroundColor: Palette.safe,
-                    foregroundColor: Colors.white,
-                  ),
-                  onPressed: () => _send('${s.t('safeText')}\n${s.t('safeSent')} $kAppLink'),
-                  icon: const Icon(Icons.favorite_outline),
-                  label: Text(s.t('tellFamily'), textAlign: TextAlign.center),
+              // SOS stays red so it is found at once; the other is the app's blue.
+              Row(key: _helpKey, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Expanded(child: _roundButton(Icons.sos, s.t('needHelp'), Palette.sos, _getHelp)),
+                Expanded(
+                  child: _roundButton(Icons.favorite_outline, s.t('tellFamily'), Palette.blue,
+                      () => _send('${s.t('safeText')}\n${s.t('safeSent')} $kAppLink')),
                 ),
               ]),
               const SizedBox(height: Dim.gap),
@@ -370,6 +354,25 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     ];
   }
 
+  /// A small round icon with its name underneath.
+  Widget _roundButton(IconData icon, String label, Color color, VoidCallback onTap) => Semantics(
+        button: true,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(Dim.card),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(4),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              CircleAvatar(radius: 28, backgroundColor: color, child: Icon(icon, size: 28, color: Colors.white)),
+              const SizedBox(height: 6),
+              Text(label,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 13, height: 1.3, fontWeight: FontWeight.w700, color: Palette.text)),
+            ]),
+          ),
+        ),
+      );
+
   /// The warning at the top while a river is above normal.
   Widget _hero(List<StationState> states, FloodStatus worst) {
     final s = app.s;
@@ -399,8 +402,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 style: TextStyle(color: worst.onChip, fontSize: 16, height: 1.35, fontWeight: FontWeight.w600)),
             if (raised.length > 1) ...[
               const SizedBox(height: 8),
-              Text(s.f('moreRaised', {'n': '${raised.length - 1}'}),
-                  style: TextStyle(color: worst.onChip, fontSize: 14, height: 1.35)),
+              // The other raised rivers, counted by how high they are.
+              for (final st in FloodStatus.values.reversed.where((e) => e != FloodStatus.normal))
+                if (raised.skip(1).where((e) => e.status == st).length case final n when n > 0)
+                  Text(s.f('alsoAt', {'s': s.status(st), 'n': '$n'}),
+                      style: TextStyle(color: worst.onChip, fontSize: 14, height: 1.45)),
             ],
           ]),
         ),
