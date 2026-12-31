@@ -7,8 +7,8 @@ import 'safety.dart';
 import 'settings.dart';
 import 'warnings.dart';
 
-/// The main screen: one bottom bar that never moves, with Home, Warnings, Safety
-/// and Settings switching above it. Nothing slides, so the bar stays exactly put.
+/// The main screen: one bottom bar that never moves, with Home, River levels,
+/// Warnings, Safety and Settings switching above it. Nothing slides, so the bar stays exactly put.
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
 
@@ -17,9 +17,9 @@ class MainShell extends StatefulWidget {
 }
 
 class _MainShellState extends State<MainShell> {
-  final _opened = <bool>[true, false, false, false];
+  final _opened = <bool>[true, false, false, false, false];
   // Bumped each time a tab is picked, so Warnings and Settings show fresh data.
-  final _fresh = <int>[0, 0, 0, 0];
+  final _fresh = <int>[0, 0, 0, 0, 0];
 
   @override
   void initState() {
@@ -38,7 +38,7 @@ class _MainShellState extends State<MainShell> {
     final i = currentTab.value;
     setState(() {
       _opened[i] = true;
-      if (i != 0) _fresh[i]++;
+      if (i > 1) _fresh[i]++;
     });
   }
 
@@ -48,11 +48,12 @@ class _MainShellState extends State<MainShell> {
     Widget page(int n, Widget Function() make) =>
         _opened[n] ? KeyedSubtree(key: ValueKey('tab$n-${_fresh[n]}'), child: make()) : const SizedBox.shrink();
     return Scaffold(
-      body: IndexedStack(index: i, children: [
-        page(0, () => const HomeScreen()),
-        page(1, () => const WarningsScreen()),
-        page(2, () => const SafetyScreen()),
-        page(3, () => const SettingsScreen()),
+      // Home and River levels are two views of one screen, so the readings are fetched once.
+      body: IndexedStack(index: i < 2 ? 0 : i - 1, children: [
+        const HomeScreen(),
+        page(2, () => const WarningsScreen()),
+        page(3, () => const SafetyScreen()),
+        page(4, () => const SettingsScreen()),
       ]),
       bottomNavigationBar: ListenableBuilder(
         listenable: app,

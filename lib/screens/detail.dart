@@ -6,6 +6,7 @@ import '../app_state.dart';
 import '../l10n/place_names.dart';
 import '../config.dart';
 import '../models/station.dart';
+import '../theme.dart';
 import '../widgets/common.dart';
 
 class DetailScreen extends StatefulWidget {
@@ -33,6 +34,7 @@ class _DetailScreenState extends State<DetailScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        titleSpacing: 4,
         actions: [
           if (level != null)
             IconButton(
@@ -57,62 +59,73 @@ class _DetailScreenState extends State<DetailScreen> {
       ),
       body: RefreshIndicator(
         onRefresh: _reload,
-        child: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 24), children: [
-          _box(Row(children: [
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(s.t('nowLabel'), style: TextStyle(fontSize: 13, color: Palette.muted)),
-                Text(level == null ? '—' : fmtM(level),
-                    style: const TextStyle(fontSize: 36, fontWeight: FontWeight.w700)),
-                Text(
-                  _st.latest == null ? (_st.error ?? s.t('noData')) : '${s.t('updated')} ${ago(_st.latest!.time)}',
-                  style: TextStyle(fontSize: 13, color: Palette.muted),
-                ),
-              ]),
-            ),
-            if (level != null)
-              Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                StatusChip(_st.status, large: true),
-                const SizedBox(height: 8),
-                TrendLabel(_st.ratePerHour),
-              ]),
-          ])),
-          const SizedBox(height: 14),
-          _box(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(s.t('lastReadings'), style: TextStyle(fontSize: 13, color: Palette.muted)),
-            const SizedBox(height: 8),
-            LevelChart(_st),
-          ])),
-          const SizedBox(height: 18),
-          Text(s.t('whatLevelsMean'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-          const SizedBox(height: 10),
-          _box(
-            Column(children: [
-              for (final l in station.levels)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
+        child: ListView(padding: Dim.pagePadding, children: [
+          AppCard(
+            border: _st.status == FloodStatus.normal ? null : _st.status.strong,
+            borderWidth: _st.status == FloodStatus.normal ? 1 : 2,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Wrap(
+                spacing: 10,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  if (level != null) StatusChip(_st.status, large: true),
+                  if (level != null) TrendLabel(_st.ratePerHour),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Text(s.t('nowLabel'), style: TextStyle(fontSize: 13, color: Palette.muted)),
+              LevelText(level, size: 44),
+              Text(
+                _st.latest == null ? (_st.error ?? s.t('noData')) : '${s.t('updated')} ${ago(_st.latest!.time)}',
+                style: TextStyle(fontSize: 13, color: Palette.muted),
+              ),
+              if (level != null) ...[
+                const SizedBox(height: 16),
+                LevelBar(station: station, level: level),
+              ],
+            ]),
+          ),
+          const SizedBox(height: Dim.section),
+          SectionTitle(s.t('lastReadings')),
+          AppCard(padding: const EdgeInsets.all(16), child: LevelChart(_st)),
+          const SizedBox(height: Dim.section),
+          SectionTitle(s.t('whatLevelsMean')),
+          AppCard(
+            padding: EdgeInsets.zero,
+            child: Column(children: [
+              for (final l in station.levels) ...[
+                if (l != station.levels.first) const Divider(),
+                // The stage the river is at now is tinted.
+                Container(
+                  color: level != null && l.status == _st.status ? l.status.chip : null,
+                  padding: const EdgeInsets.all(16),
                   child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    SizedBox(
-                      width: 64,
-                      child: Text('${l.value} m',
-                          style: TextStyle(fontWeight: FontWeight.w700, color: l.status.strong)),
+                    Container(
+                      width: 6,
+                      height: 40,
+                      decoration: BoxDecoration(color: l.status == _st.status ? l.status.onChip : l.status.strong, borderRadius: BorderRadius.circular(3)),
                     ),
+                    const SizedBox(width: 12),
                     Expanded(
-                      child: Text.rich(TextSpan(children: [
-                        TextSpan(text: s.status(l.status), style: const TextStyle(fontWeight: FontWeight.w700)),
-                        TextSpan(text: ' · ${s.action(l.status)}'),
-                      ])),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text('${s.status(l.status)} · ${l.value} m',
+                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: l.status == _st.status ? l.status.onChip : l.status.ink)),
+                        const SizedBox(height: 4),
+                        Text(s.action(l.status), style: TextStyle(height: 1.4, color: Palette.text)),
+                      ]),
                     ),
                   ]),
                 ),
+              ],
             ]),
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
           ),
-          const SizedBox(height: 14),
-          _box(
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(s.t('notifyThis'), style: const TextStyle(fontWeight: FontWeight.w600)),
+          const SizedBox(height: Dim.gap),
+          AppCard(
+            padding: EdgeInsets.zero,
+            child: SwitchListTile(
+              secondary: const IconBadge(Icons.notifications_active_outlined),
+              title: Text(s.t('notifyThis')),
               subtitle: Text(s.t('fromAlert')),
               value: watched,
               onChanged: (v) async {
@@ -122,20 +135,9 @@ class _DetailScreenState extends State<DetailScreen> {
                 setState(() {});
               },
             ),
-            padding: const EdgeInsets.symmetric(horizontal: 16),
           ),
         ]),
       ),
     );
   }
-
-  Widget _box(Widget child, {EdgeInsets padding = const EdgeInsets.all(16)}) => Container(
-        padding: padding,
-        decoration: BoxDecoration(
-          color: Palette.card,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: Palette.line),
-        ),
-        child: child,
-      );
 }

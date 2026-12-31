@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../app_state.dart';
+import '../theme.dart';
 
 /// One stop of the tour: the widget to highlight and what to say about it.
 class TourStep {
@@ -68,10 +69,13 @@ class _TourState extends State<_Tour> {
     final note = ConstrainedBox(
       constraints: BoxConstraints(maxHeight: room < 180 ? 180 : room),
       child: Material(
-        color: Palette.card,
-        borderRadius: BorderRadius.circular(18),
+        color: Palette.raised,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(Dim.card),
+          side: BorderSide(color: Palette.line),
+        ),
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(18),
+          padding: const EdgeInsets.all(16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
             Text('${_i + 1} / ${widget.steps.length}',
                 style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Palette.blue)),
@@ -96,8 +100,8 @@ class _TourState extends State<_Tour> {
     return Stack(children: [
       Positioned.fill(child: CustomPaint(painter: _Dim(hole))),
       Positioned(
-        left: 24,
-        right: 24,
+        left: Dim.page,
+        right: Dim.page,
         top: hole == null ? screen.height * 0.25 : (below ? hole.bottom + 12 : null),
         bottom: hole != null && !below ? screen.height - hole.top + 12 : null,
         child: note,

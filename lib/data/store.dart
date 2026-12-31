@@ -66,6 +66,9 @@ class Store {
   List<String> get familyNumbers => p.getStringList(_kFamily) ?? const [];
   Future<void> setFamilyNumbers(List<String> v) => p.setStringList(_kFamily, v);
 
+  /// The first family number is the one "Call family" rings.
+  Future<void> setFirstFamilyNumber(String n) => setFamilyNumbers([n, ...familyNumbers.where((e) => e != n)]);
+
   /// The highest status we have already notified for a station, so each stage
   /// is announced once and only escalations make noise.
   FloodStatus lastNotified(String key) =>

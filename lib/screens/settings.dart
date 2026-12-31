@@ -8,10 +8,18 @@ import '../data/store.dart';
 import '../models/station.dart';
 import '../services/notifications.dart';
 import '../services/phone_numbers.dart';
+import '../theme.dart';
+import '../widgets/common.dart';
 import 'setup.dart';
 
+/// The pages behind the Settings menu.
+enum SettingsSection { alerts, family, extra, help }
+
+/// With no [section] this is the Settings tab: a short menu that fits on one screen.
+/// With a [section] it is that page, opened from the menu.
 class SettingsScreen extends StatefulWidget {
-  const SettingsScreen({super.key});
+  final SettingsSection? section;
+  const SettingsScreen({super.key, this.section});
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -40,6 +48,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
     await app.store.setFamilyNumbers(after);
     if (mounted) setState(() {});
+    await _askWhoFirst();
   }
 
   Future<void> _fromContacts() async {
@@ -76,62 +85,181 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (ok == true) await _saveNumber(_typed.text);
   }
 
+  /// With more than one family number, ask which one to ring in an emergency.
+  Future<void> _askWhoFirst() async {
+    final nums = app.store.familyNumbers;
+    if (nums.length < 2 || !mounted) return;
+    final n = await showDialog<String>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: Text(app.s.t('whoFirst')),
+        children: [
+          for (final n in nums)
+            SimpleDialogOption(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+              onPressed: () => Navigator.pop(ctx, n),
+              child: Text(n, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+            ),
+        ],
+      ),
+    );
+    if (n == null) return;
+    await app.store.setFirstFamilyNumber(n);
+    if (mounted) setState(() {});
+  }
+
   Widget _familyBlock() {
     final s = app.s;
     final nums = app.store.familyNumbers;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(s.t('familyLabel'), style: const TextStyle(fontWeight: FontWeight.w600)),
-        const SizedBox(height: 2),
-        Text(s.t('familyHelp'), style: TextStyle(color: Palette.muted, fontSize: 13)),
+      padding: const EdgeInsets.all(16),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(s.t('familyHelp'), style: TextStyle(fontSize: 14, height: 1.4, color: Palette.muted)),
+        if (nums.length > 1) ...[
+          const SizedBox(height: 4),
+          Text(s.t('firstHelp'), style: TextStyle(fontSize: 14, height: 1.4, color: Palette.muted)),
+        ],
+        const SizedBox(height: 12),
+        for (final n in nums)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: DecoratedBox(
+              decoration: BoxDecoration(color: Palette.tint, borderRadius: BorderRadius.circular(Dim.button)),
+              child: Row(children: [
+                if (nums.length > 1)
+                  IconButton(
+                    tooltip: s.t('callFirst'),
+                    isSelected: n == nums.first,
+                    icon: Icon(Icons.star_border, size: 22, color: Palette.blue),
+                    selectedIcon: Icon(Icons.star, size: 22, color: Palette.blue),
+                    onPressed: () async {
+                      await app.store.setFirstFamilyNumber(n);
+                      if (mounted) setState(() {});
+                    },
+                  )
+                else ...[
+                  const SizedBox(width: 16),
+                  Icon(Icons.person_outline, size: 20, color: Palette.blue),
+                  const SizedBox(width: 12),
+                ],
+                Expanded(child: Text(n, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
+                IconButton(
+                  tooltip: MaterialLocalizations.of(context).deleteButtonTooltip,
+                  icon: Icon(Icons.close, size: 20, color: Palette.muted),
+                  onPressed: () async {
+                    await app.store.setFamilyNumbers([...nums]..remove(n));
+                    if (mounted) setState(() {});
+                  },
+                ),
+              ]),
+            ),
+          ),
+        OutlinedButton.icon(
+            onPressed: _fromContacts, icon: const Icon(Icons.contacts_outlined), label: Text(s.t('familyContacts'))),
         const SizedBox(height: 8),
-        if (nums.isNotEmpty)
-          Wrap(spacing: 8, runSpacing: 4, children: [
-            for (final n in nums)
-              InputChip(
-                label: Text(n),
-                onDeleted: () async {
-                  await app.store.setFamilyNumbers([...nums]..remove(n));
-                  if (mounted) setState(() {});
-                },
-              ),
-          ]),
-        const SizedBox(height: 8),
-        Wrap(spacing: 8, runSpacing: 8, children: [
-          OutlinedButton.icon(
-              onPressed: _fromContacts, icon: const Icon(Icons.contacts_outlined), label: Text(s.t('familyContacts'))),
-          OutlinedButton.icon(onPressed: _typeNumber, icon: const Icon(Icons.add), label: Text(s.t('familyType'))),
-        ]),
+        OutlinedButton.icon(onPressed: _typeNumber, icon: const Icon(Icons.add), label: Text(s.t('familyType'))),
       ]),
     );
   }
 
-  Widget _group(List<Widget> children) => Container(
-        margin: const EdgeInsets.only(bottom: 16),
-        decoration: BoxDecoration(
-            color: Palette.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: Palette.line)),
-        child: Column(children: children),
+  Widget _group(List<Widget> children) => Padding(
+        padding: const EdgeInsets.only(bottom: Dim.section),
+        child: AppCard(
+          padding: EdgeInsets.zero,
+          child: Column(children: [
+            for (var i = 0; i < children.length; i++) ...[if (i > 0) const Divider(), children[i]],
+          ]),
+        ),
       );
 
-  Widget _stage(FloodStatus st, String sub, bool? value, ValueChanged<bool>? onChanged) => ListTile(
-        leading: Container(
-            width: 10,
-            height: 40,
-            decoration: BoxDecoration(color: st.strong, borderRadius: BorderRadius.circular(5))),
-        title: Text(app.s.status(st), style: const TextStyle(fontWeight: FontWeight.w700)),
-        // "Always on" sits under the text, not beside it: with large phone fonts a side label
-        // squeezed the words into a narrow column.
-        subtitle: value == null
-            ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(sub),
-                const SizedBox(height: 2),
-                Text(app.s.t('alwaysOn'),
-                    style: TextStyle(color: Palette.blue, fontWeight: FontWeight.w700)),
-              ])
-            : Text(sub),
-        trailing: value == null ? null : Switch(value: value, onChanged: onChanged),
+  /// A row with a switch. The explanation runs under the switch too, so it is not squeezed into
+  /// a narrow column. A null [value] means it cannot be switched off.
+  Widget _switchRow({
+    required Widget badge,
+    required String title,
+    required String sub,
+    required bool? value,
+    ValueChanged<bool>? onChanged,
+    String? note,
+  }) =>
+      MergeSemantics(
+        child: InkWell(
+          onTap: value == null || onChanged == null ? null : () => onChanged(!value),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                badge,
+                const SizedBox(width: 12),
+                Expanded(child: Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
+                if (value != null) Switch(value: value, onChanged: onChanged),
+              ]),
+              Padding(
+                padding: const EdgeInsetsDirectional.only(start: 52),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(sub, style: TextStyle(fontSize: 14, height: 1.4, color: Palette.muted)),
+                  if (note != null) ...[
+                    const SizedBox(height: 4),
+                    Text(note, style: TextStyle(fontSize: 14, color: Palette.blue, fontWeight: FontWeight.w700)),
+                  ],
+                ]),
+              ),
+            ]),
+          ),
+        ),
       );
+
+  Widget _stage(FloodStatus st, String sub, bool? value, ValueChanged<bool>? onChanged) => _switchRow(
+        badge: IconBadge(
+            switch (st) {
+              FloodStatus.alert => Icons.notifications_none,
+              FloodStatus.minor => Icons.notifications_active_outlined,
+              _ => Icons.campaign_outlined,
+            },
+            color: st.onChip,
+            background: st.chip),
+        title: app.s.status(st),
+        sub: sub,
+        value: value,
+        onChanged: onChanged,
+        note: value == null ? app.s.t('alwaysOn') : null,
+      );
+
+  /// Plays each kind of alert, so people can hear that their phone rings.
+  Widget _testBlock() {
+    final s = app.s;
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(s.t('sendTest'), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+        const SizedBox(height: 12),
+        // Three equal buttons in one row, whatever the language.
+        IntrinsicHeight(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            for (final st in const [FloodStatus.alert, FloodStatus.minor, FloodStatus.major]) ...[
+              if (st != FloodStatus.alert) const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: st.onChip,
+                    backgroundColor: st.chip,
+                    side: BorderSide(color: st.strong),
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                  ),
+                  onPressed: () => _test(st),
+                  child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    const Icon(Icons.volume_up_outlined, size: 20),
+                    const SizedBox(height: 4),
+                    NarrowLabel(s.status(st), center: true, style: const TextStyle(fontSize: 13)),
+                  ]),
+                ),
+              ),
+            ],
+          ]),
+        ),
+      ]),
+    );
+  }
 
   Future<void> _test(FloodStatus stage) async {
     final all = await app.repo.watchedStations();
@@ -165,12 +293,99 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) {
     final store = app.store;
     final s = app.s;
+    Widget hour(String label, int value, Future<void> Function(int) save) => InputDecorator(
+          decoration: InputDecoration(labelText: label, contentPadding: const EdgeInsets.symmetric(horizontal: 12)),
+          child: DropdownButtonHideUnderline(
+            child: DropdownButton<int>(
+              isExpanded: true,
+              value: value,
+              items: [
+                for (var h = 0; h < 24; h++)
+                  DropdownMenuItem(value: h, child: Text('${h.toString().padLeft(2, '0')}:00'))
+              ],
+              onChanged: (v) async {
+                await save(v!);
+                setState(() {});
+              },
+            ),
+          ),
+        );
+    final languages = SegmentedButton<String>(
+      showSelectedIcon: false,
+      segments: const [
+        ButtonSegment(value: 'si', label: Text('සිංහල')),
+        ButtonSegment(value: 'ta', label: Text('தமிழ்')),
+        ButtonSegment(value: 'en', label: Text('English')),
+      ],
+      selected: {store.language ?? 'en'},
+      onSelectionChanged: (v) async {
+        await app.setLanguage(v.first);
+        setState(() {});
+      },
+    );
+
+    void open(Widget page) async {
+      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
+      if (mounted) setState(() {});
+    }
+
+    Widget item(IconData icon, String title, String sub, Widget page) => ListTile(
+          minVerticalPadding: 14,
+          leading: IconBadge(icon),
+          title: Text(title),
+          subtitle: Text(sub, maxLines: 3, overflow: TextOverflow.ellipsis),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => open(page),
+        );
+
+    List<Widget> menu() {
+      final on = [
+        if (store.notifyAlert) s.status(FloodStatus.alert),
+        if (store.notifyMinor) s.status(FloodStatus.minor),
+        s.status(FloodStatus.major),
+      ];
+      return [
+        SectionTitle(s.t('language')),
+        SizedBox(width: double.infinity, child: languages),
+        const SizedBox(height: Dim.section),
+        _group([
+          item(Icons.notifications_active_outlined, s.t('riverAlerts'), on.join(', '),
+              const SettingsScreen(section: SettingsSection.alerts)),
+          item(Icons.water_outlined, s.t('myRivers'), s.f('watchingN', {'n': '${store.watched.length}'}),
+              const SetupScreen()),
+          item(Icons.family_restroom, s.t('familyLabel'), s.t('familyHelp'),
+              const SettingsScreen(section: SettingsSection.family)),
+          item(Icons.bedtime_outlined, s.t('extraAlerts'), '${s.t('earlyTitle')}, ${s.t('quietTitle')}',
+              const SettingsScreen(section: SettingsSection.extra)),
+          item(Icons.help_outline, s.t('helpAbout'), '${s.t('howTo')}, ${s.t('privacyPolicy')}',
+              const SettingsScreen(section: SettingsSection.help)),
+        ]),
+      ];
+    }
+
+    final section = widget.section;
+    final title = switch (section) {
+      null => s.t('settings'),
+      SettingsSection.alerts => s.t('riverAlerts'),
+      SettingsSection.family => s.t('familyLabel'),
+      SettingsSection.extra => s.t('extraAlerts'),
+      SettingsSection.help => s.t('helpAbout'),
+    };
     return Scaffold(
-      appBar: AppBar(title: Text(s.t('settings'), style: const TextStyle(fontWeight: FontWeight.w700))),
-      body: ListView(padding: const EdgeInsets.fromLTRB(20, 4, 20, 24), children: [
+      // A page's name can be long in Sinhala and Tamil, so it wraps rather than shrinking.
+      appBar: section == null
+          ? AppBar(title: PageTitle(title))
+          : AppBar(
+              toolbarHeight: 72,
+              titleSpacing: 4,
+              title: Text(title, maxLines: 2, style: const TextStyle(fontSize: 18, height: 1.3, fontWeight: FontWeight.w800)),
+            ),
+      body: ListView(padding: Dim.pagePadding, children: switch (section) {
+        null => menu(),
+        SettingsSection.alerts => [
         Padding(
-          padding: const EdgeInsets.only(bottom: 14),
-          child: Text(s.t('settingsIntro'), style: TextStyle(color: Palette.muted, height: 1.5)),
+          padding: const EdgeInsets.only(bottom: 16),
+          child: Text(s.t('settingsIntro'), style: TextStyle(fontSize: 15, height: 1.5, color: Palette.muted)),
         ),
         _group([
           _stage(FloodStatus.alert, s.t('stageAlertSub'), store.notifyAlert, (v) async {
@@ -182,137 +397,110 @@ class _SettingsScreenState extends State<SettingsScreen> {
             setState(() {});
           }),
           _stage(FloodStatus.major, s.t('stageMajorSub'), null, null),
-          
+          _testBlock(),
         ]),
+          ],
+        SettingsSection.family => [_group([_familyBlock()])],
+        SettingsSection.extra => [
         _group([
-          SwitchListTile(
-            title: Text(s.t('earlyTitle'), style: const TextStyle(fontWeight: FontWeight.w600)),
-            subtitle: Text(s.t('earlySub')),
+          _switchRow(
+            badge: const IconBadge(Icons.trending_up),
+            title: s.t('earlyTitle'),
+            sub: s.t('earlySub'),
             value: store.earlyWarning,
             onChanged: (v) async {
               await store.setEarlyWarning(v);
               setState(() {});
             },
           ),
-          SwitchListTile(
-            title: Text(s.t('quietTitle'), style: const TextStyle(fontWeight: FontWeight.w600)),
-            subtitle: Text(s.t('quietSub')),
-            value: store.quietOn,
-            onChanged: (v) async {
-              await store.setQuietOn(v);
-              setState(() {});
-            },
-          ),
-          if (store.quietOn)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-              child: Row(children: [
-                Text('${s.t('quietFrom')} '),
-                DropdownButton<int>(
-                  value: store.quietFrom,
-                  items: [for (var h = 0; h < 24; h++) DropdownMenuItem(value: h, child: Text('${h.toString().padLeft(2, '0')}:00'))],
-                  onChanged: (v) async {
-                    await store.setQuiet(v!, store.quietTo);
-                    setState(() {});
-                  },
-                ),
-                const SizedBox(width: 16),
-                Text('${s.t('quietTo')} '),
-                DropdownButton<int>(
-                  value: store.quietTo,
-                  items: [for (var h = 0; h < 24; h++) DropdownMenuItem(value: h, child: Text('${h.toString().padLeft(2, '0')}:00'))],
-                  onChanged: (v) async {
-                    await store.setQuiet(store.quietFrom, v!);
-                    setState(() {});
-                  },
-                ),
-              ]),
-            ),
-          ListTile(
-            title: Text(s.t('addRiver'), style: const TextStyle(fontWeight: FontWeight.w600)),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SetupScreen())),
-          ),
-          _familyBlock(),
-        ]),
-        _group([
-          ListTile(
-            title: Text(s.t('language'), style: const TextStyle(fontWeight: FontWeight.w600)),
-            trailing: SegmentedButton<String>(
-              showSelectedIcon: false,
-              segments: const [
-                ButtonSegment(value: 'si', label: Text('සිං')),
-                ButtonSegment(value: 'ta', label: Text('த')),
-                ButtonSegment(value: 'en', label: Text('EN')),
-              ],
-              selected: {store.language ?? 'en'},
-              onSelectionChanged: (v) async {
-                await app.setLanguage(v.first);
+          Column(children: [
+            _switchRow(
+              badge: const IconBadge(Icons.bedtime_outlined),
+              title: s.t('quietTitle'),
+              sub: s.t('quietSub'),
+              value: store.quietOn,
+              onChanged: (v) async {
+                await store.setQuietOn(v);
                 setState(() {});
               },
             ),
-          ),
-          if (kShowDemo)
-          SwitchListTile(
-            title: Text(s.t('demo'), style: const TextStyle(fontWeight: FontWeight.w600)),
-            subtitle: Text(s.t('demoSub')),
-            value: store.demoMode,
-            onChanged: (v) async {
-              await store.setDemoMode(v);
-              setState(() {});
-            },
-          ),
-          if (store.demoMode)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(s.t('demoStage'), style: TextStyle(color: Palette.muted, fontSize: 13)),
-                const SizedBox(height: 8),
-                Wrap(spacing: 8, runSpacing: 8, children: [
-                  for (final st in const [FloodStatus.normal, FloodStatus.alert, FloodStatus.minor, FloodStatus.major])
-                    ChoiceChip(
-                      label: Text(s.status(st)),
-                      selected: store.demoStage == st.name,
-                      onSelected: (_) async {
-                        await store.setDemoStage(st.name);
-                        setState(() {});
-                      },
-                    ),
+            if (store.quietOn)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                child: Row(children: [
+                  Expanded(child: hour(s.t('quietFrom'), store.quietFrom, (v) => store.setQuiet(v, store.quietTo))),
+                  const SizedBox(width: 12),
+                  Expanded(child: hour(s.t('quietTo'), store.quietTo, (v) => store.setQuiet(store.quietFrom, v))),
                 ]),
-              ]),
-            ),
+              ),
+          ]),
         ]),
+          ],
+        SettingsSection.help => [
+          // Where the readings come from, and that this isn't the DMC's own app.
+          Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: Text(s.t('warningsSource'), style: TextStyle(fontSize: 14, height: 1.5, color: Palette.muted)),
+          ),
+        if (kShowDemo)
+          _group([
+            SwitchListTile(
+              secondary: const IconBadge(Icons.science_outlined),
+              title: Text(s.t('demo')),
+              subtitle: Text(s.t('demoSub')),
+              value: store.demoMode,
+              onChanged: (v) async {
+                await store.setDemoMode(v);
+                setState(() {});
+              },
+            ),
+            if (store.demoMode)
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(s.t('demoStage'), style: TextStyle(color: Palette.muted, fontSize: 13)),
+                  const SizedBox(height: 8),
+                  Wrap(spacing: 8, runSpacing: 8, children: [
+                    for (final st in const [FloodStatus.normal, FloodStatus.alert, FloodStatus.minor, FloodStatus.major])
+                      ChoiceChip(
+                        label: Text(s.status(st)),
+                        selected: store.demoStage == st.name,
+                        onSelected: (_) async {
+                          await store.setDemoStage(st.name);
+                          setState(() {});
+                        },
+                      ),
+                  ]),
+                ]),
+              ),
+          ]),
         _group([
           ListTile(
-            title: Text(s.t('howTo'), style: const TextStyle(fontWeight: FontWeight.w600)),
+            leading: const IconBadge(Icons.help_outline),
+            title: Text(s.t('howTo')),
             trailing: const Icon(Icons.chevron_right),
             onTap: () {
+              Navigator.of(context).popUntil((r) => r.isFirst);
               currentTab.value = 0;
               tourRequest.value++;
             },
           ),
           ListTile(
-            title: Text(s.t('privacyPolicy'), style: const TextStyle(fontWeight: FontWeight.w600)),
+            leading: const IconBadge(Icons.lock_outline),
+            title: Text(s.t('privacyPolicy')),
             trailing: const Icon(Icons.open_in_new, size: 20),
             onTap: () => launchUrl(Uri.parse(kPrivacyUrl), mode: LaunchMode.externalApplication),
           ),
           ListTile(
-            title: Text(s.t('dataSource'), style: const TextStyle(fontWeight: FontWeight.w600)),
+            leading: const IconBadge(Icons.account_balance_outlined),
+            title: Text(s.t('dataSource')),
             subtitle: const Text('Disaster Management Centre (dmc.gov.lk)'),
             trailing: const Icon(Icons.open_in_new, size: 20),
             onTap: () => launchUrl(Uri.parse(kDmcUrl), mode: LaunchMode.externalApplication),
           ),
         ]),
-        Padding(
-          padding: const EdgeInsets.only(top: 4, bottom: 4),
-          child: Text(s.t('sendTest'), style: const TextStyle(fontWeight: FontWeight.w700)),
-        ),
-        Wrap(spacing: 8, children: [
-          OutlinedButton(onPressed: () => _test(FloodStatus.alert), child: Text(s.status(FloodStatus.alert))),
-          OutlinedButton(onPressed: () => _test(FloodStatus.minor), child: Text(s.status(FloodStatus.minor))),
-          OutlinedButton(onPressed: () => _test(FloodStatus.major), child: Text(s.status(FloodStatus.major))),
-        ]),
-      ]),
+          ],
+      }),
     );
   }
 }

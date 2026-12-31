@@ -90,6 +90,7 @@ data/latest.json            created by the workflow
 lib/
   main.dart                 start-up, opens the right screen, handles taps on alarms
   app_state.dart            shared objects and colours
+  theme.dart                shapes, spacing and button/field styles used by every screen
   models/station.dart       gauges, stages, readings, rise rate
   data/dmc_api.dart         reads data/latest.json + demo data
   data/repository.dart      latest bulletin with offline fallback
@@ -97,6 +98,7 @@ lib/
   services/monitor.dart     the alert rules + 15-minute background check
   services/notifications.dart  one channel per stage; alarm sound; full-screen intent
   screens/                  welcome, setup, home, detail, critical (action screen), settings
-  widgets/common.dart       status chip, level bar, chart
+  widgets/common.dart       cards, headings, status chip, level bar, chart
 test/parse_test.dart        tests for reading latest.json
+test/screens_test.dart      opens every screen in all three languages, light and dark, with large text
 ```

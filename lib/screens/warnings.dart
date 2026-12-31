@@ -3,7 +3,9 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../app_state.dart';
 import '../data/warnings.dart';
+import '../models/station.dart';
 import '../services/notifications.dart';
+import '../theme.dart';
 import '../widgets/common.dart';
 
 /// Every official DMC warning, newest first, for everyone: warnings for the rivers the person
@@ -44,11 +46,59 @@ class _WarningsScreenState extends State<WarningsScreen> {
     return '${l.year}-${two(l.month)}-${two(l.day)}  ${two(l.hour)}:${two(l.minute)}';
   }
 
+  Widget _tile(OfficialWarning w, bool mine) {
+    final s = app.s;
+    // A withdrawal is news that a warning has ended, so it does not get a danger colour.
+    final ended = w.title.toLowerCase().startsWith('withdrawal');
+    final tone = ended
+        ? FloodStatus.normal
+        : switch (w.level) {
+            'red' => FloodStatus.major,
+            'orange' => FloodStatus.minor,
+            _ => mine ? FloodStatus.major : FloodStatus.alert,
+          };
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Dim.gap),
+      child: AppCard(
+        border: mine ? tone.strong : null,
+        borderWidth: mine ? 2 : 1,
+        onTap: () => launchUrl(Uri.parse(w.pdf), mode: LaunchMode.externalApplication),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          IconBadge(ended ? Icons.task_alt : Icons.warning_amber_rounded, color: tone.onChip, background: tone.chip),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(w.title, style: const TextStyle(fontSize: 16, height: 1.35, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 4),
+              Text(_when(w.time), style: TextStyle(fontSize: 13, color: Palette.muted)),
+              if (w.level.isNotEmpty || mine) ...[
+                const SizedBox(height: 8),
+                Wrap(spacing: 6, runSpacing: 6, children: [
+                  if (w.level.isNotEmpty)
+                    _tag('${w.level[0].toUpperCase()}${w.level.substring(1)}', tone.chip, tone.onChip),
+                  if (mine) _tag(s.t('yourRiver'), Palette.tint, Palette.blue),
+                ]),
+              ],
+            ]),
+          ),
+          const SizedBox(width: 8),
+          Icon(Icons.open_in_new, size: 20, color: Palette.muted),
+        ]),
+      ),
+    );
+  }
+
+  Widget _tag(String text, Color bg, Color fg) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(8)),
+        child: Text(text, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: fg)),
+      );
+
   @override
   Widget build(BuildContext context) {
     final s = app.s;
     return Scaffold(
-      appBar: AppBar(title: Text(s.t('warnings'), style: const TextStyle(fontWeight: FontWeight.w700))),
+      appBar: AppBar(title: PageTitle(s.t('warnings'))),
       body: RefreshIndicator(
         onRefresh: () async {
           setState(() => _f = _load());
@@ -59,37 +109,24 @@ class _WarningsScreenState extends State<WarningsScreen> {
           builder: (context, snap) {
             if (!snap.hasData) return const Center(child: CircularProgressIndicator());
             final (list, rivers) = snap.data!;
-            return ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 24), children: [
+            return ListView(padding: Dim.pagePadding, children: [
               Text(s.t('warningsSub'), style: TextStyle(color: Palette.muted, height: 1.4)),
-              const SizedBox(height: 14),
+              const SizedBox(height: 16),
               if (list.isEmpty)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 40),
-                  child: Center(child: Text(s.t('noWarnings'), textAlign: TextAlign.center)),
-                ),
-              for (final w in list)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: Material(
-                    color: Palette.card,
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                        side: BorderSide(color: w.mentions(rivers) ? Color(0xFFC21F1F) : Palette.line, width: w.mentions(rivers) ? 2 : 1)),
-                    child: ListTile(
-                      minVerticalPadding: 14,
-                      leading: Icon(Icons.warning_amber_rounded,
-                          color: w.level == 'red' ? const Color(0xFFC21F1F) : w.level == 'orange' ? const Color(0xFFE06A00) : w.mentions(rivers) ? const Color(0xFFC21F1F) : const Color(0xFFB58100), size: 30),
-                      title: Text(w.title, style: const TextStyle(fontWeight: FontWeight.w700)),
-                      subtitle: Text([
-                        if (w.level.isNotEmpty) '${w.level[0].toUpperCase()}${w.level.substring(1)}',
-                        _when(w.time),
-                        if (w.mentions(rivers)) s.t('yourRiver'),
-                      ].where((e) => e.isNotEmpty).join('  ·  ')),
-                      trailing: const Icon(Icons.open_in_new, size: 20),
-                      onTap: () => launchUrl(Uri.parse(w.pdf), mode: LaunchMode.externalApplication),
+                  child: Column(children: [
+                    CircleAvatar(
+                      radius: 32,
+                      backgroundColor: FloodStatus.normal.chip,
+                      child: Icon(Icons.verified_user_outlined, size: 32, color: FloodStatus.normal.ink),
                     ),
-                  ),
+                    const SizedBox(height: 16),
+                    Text(s.t('noWarnings'),
+                        textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, height: 1.5)),
+                  ]),
                 ),
+              for (final w in list) _tile(w, w.mentions(rivers)),
               if (list.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: 8),

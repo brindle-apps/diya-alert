@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/painting.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../app_state.dart';
 import '../l10n/strings.dart';
 import '../l10n/place_names.dart';
 import '../models/station.dart';
@@ -31,13 +32,30 @@ class ShareCard {
       )..layout(maxWidth: maxW);
 
   static Future<Uint8List> _render(List<StationState> states, S s) async {
+    // The picture is always light, so it uses the light stage colours even in dark mode.
+    // [_draw] runs in one go, so no screen is drawn with the wrong colours meanwhile.
+    final wasDark = Palette.dark;
+    Palette.dark = false;
+    final (ui.Picture, double) drawn;
+    try {
+      drawn = _draw(states, s);
+    } finally {
+      Palette.dark = wasDark;
+    }
+    final img = await drawn.$1.toImage(_w.toInt(), drawn.$2.toInt());
+    final bytes = await _stablePng(img);
+    img.dispose();
+    return bytes;
+  }
+
+  static (ui.Picture, double) _draw(List<StationState> states, S s) {
     const rowH = 230.0, head = 170.0, foot = 110.0;
     final list = states.take(6).toList();
     final h = head + rowH * list.length + foot;
     final rec = ui.PictureRecorder();
     final c = Canvas(rec, Rect.fromLTWH(0, 0, _w, h));
     c.drawRect(Rect.fromLTWH(0, 0, _w, h), Paint()..color = const Color(0xFFF4F7FA));
-    c.drawRect(const Rect.fromLTWH(0, 0, _w, head - 20), Paint()..color = const Color(0xFF0F2A4A));
+    c.drawRect(const Rect.fromLTWH(0, 0, _w, head - 20), Paint()..color = const Color(0xFF0277BD));
     _tp(s.t('appName'), 64, const Color(0xFFFFFFFF), bold: true, maxW: _w - 80).paint(c, const Offset(40, 36));
     _tp(s.t('statusText').replaceAll(RegExp(r'[:：]\s*$'), ''), 34, const Color(0xFFC9D6E8), maxW: _w - 80)
         .paint(c, const Offset(40, 108));
@@ -90,10 +108,7 @@ class ShareCard {
     }
     _tp(s.t('appName') + ' · Sri Lanka', 32, const Color(0xFF5B6672), bold: true, maxW: _w - 80)
         .paint(c, Offset(40, h - 80));
-    final img = await rec.endRecording().toImage(_w.toInt(), h.toInt());
-    final bytes = await _stablePng(img);
-    img.dispose();
-    return bytes;
+    return (rec.endRecording(), h);
   }
 
   /// Some Android phones hand back a half-drawn, scrambled picture on the first
