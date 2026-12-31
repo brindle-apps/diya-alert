@@ -298,11 +298,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             // Help and "I am safe" appear once any watched river reaches Minor flood. They sit
             // right under the warning so nobody has to scroll for them.
             if (worst.rank >= FloodStatus.minor.rank) ...[
-              // SOS stays red so it is found at once; the other is the app's blue.
+              // Red for help, green for safe.
               Row(key: _helpKey, crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Expanded(child: _roundButton(Icons.sos, s.t('needHelp'), Palette.sos, _getHelp)),
                 Expanded(
-                  child: _roundButton(Icons.favorite_outline, s.t('tellFamily'), Palette.dark ? Palette.action : Palette.blue,
+                  child: _roundButton(Icons.favorite_outline, s.t('tellFamily'), Palette.safe,
                       () => _send('${s.t('safeText')}\n${s.t('safeSent')} $kAppLink')),
                 ),
               ]),
