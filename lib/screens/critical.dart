@@ -56,7 +56,6 @@ class _CriticalScreenState extends State<CriticalScreen> {
     final st = _st;
     final status = st?.status ?? FloodStatus.major;
     final bg = status == FloodStatus.critical ? const Color(0xFF8E0E0E) : const Color(0xFFB01A1A);
-    const pale = Color(0xFFFFD9D9);
 
     Widget step(int n, String text) => Padding(
       padding: const EdgeInsets.only(bottom: 12),
@@ -118,13 +117,6 @@ class _CriticalScreenState extends State<CriticalScreen> {
                   s.action(status),
                   style: const TextStyle(color: Colors.white, fontSize: 30, height: 1.25, fontWeight: FontWeight.w800),
                 ),
-                if (s.lang != 'si') ...[
-                  const SizedBox(height: 8),
-                  const Text(
-                    'වහාම උස් ස්ථානයකට යන්න',
-                    style: TextStyle(color: pale, fontSize: 17, fontWeight: FontWeight.w600),
-                  ),
-                ],
                 ],
               ),
             ),
