@@ -163,10 +163,31 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             const SizedBox(height: 16),
             call(s.t('call117'), '117'),
             call(s.t('call1990'), '1990'),
-            const SizedBox(height: 8),
-            Text(s.t('msgFamily'), style: TextStyle(color: Palette.muted)),
-            const SizedBox(height: 12),
-            _messageButtons(ctx, '${s.t('helpText')}\n${s.t('safeSent')} $kAppLink'),
+            // Rings the number marked as first in Settings. The number itself stays hidden.
+            if (app.store.familyNumbers.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(56),
+                    backgroundColor: Palette.safe,
+                    foregroundColor: Colors.white,
+                  ),
+                  onPressed: () => launchUrl(Uri.parse('tel:${app.store.familyNumbers.first}')),
+                  icon: const Icon(Icons.family_restroom),
+                  label: Text(s.t('callFamily'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                ),
+              ),
+            // Named for what it sends, so it isn't mistaken for "Tell family I am safe".
+            OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+              onPressed: () {
+                Navigator.pop(ctx);
+                _send('${s.t('helpText')}\n${s.t('safeSent')} $kAppLink');
+              },
+              icon: const Icon(Icons.sms_outlined),
+              label: Text(s.t('textHelp'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+            ),
           ]),
         ),
       ),

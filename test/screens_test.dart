@@ -197,6 +197,23 @@ void main() {
     await t.pumpWidget(const SizedBox());
   });
 
+  testWidgets('adding a second family number asks who to call first', (t) async {
+    await _start(t);
+    t.platformDispatcher.textScaleFactorTestValue = 1;
+    navigatorKey.currentState!.push(MaterialPageRoute<void>(builder: (_) => const SettingsScreen(section: SettingsSection.family)));
+    await _settle(t);
+    await t.tap(find.text('Type a number'));
+    await _settle(t);
+    await t.enterText(find.byType(TextField), '0712223333');
+    await t.tap(find.widgetWithText(TextButton, 'Add'));
+    await _settle(t);
+    expect(find.text('Who should we call first?'), findsOneWidget);
+    await t.tap(find.widgetWithText(SimpleDialogOption, '0712223333'));
+    await _settle(t);
+    expect(app.store.familyNumbers, ['0712223333', '0771234567']);
+    await t.pumpWidget(const SizedBox());
+  });
+
   testWidgets('titles and cards share one left edge on every tab, in both modes', (t) async {
     for (final dark in [false, true]) {
       await _start(t, dark: dark);

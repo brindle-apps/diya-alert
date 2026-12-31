@@ -48,6 +48,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
     await app.store.setFamilyNumbers(after);
     if (mounted) setState(() {});
+    await _askWhoFirst();
   }
 
   Future<void> _fromContacts() async {
@@ -84,6 +85,29 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (ok == true) await _saveNumber(_typed.text);
   }
 
+  /// With more than one family number, ask which one to ring in an emergency.
+  Future<void> _askWhoFirst() async {
+    final nums = app.store.familyNumbers;
+    if (nums.length < 2 || !mounted) return;
+    final n = await showDialog<String>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: Text(app.s.t('whoFirst')),
+        children: [
+          for (final n in nums)
+            SimpleDialogOption(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+              onPressed: () => Navigator.pop(ctx, n),
+              child: Text(n, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+            ),
+        ],
+      ),
+    );
+    if (n == null) return;
+    await app.store.setFirstFamilyNumber(n);
+    if (mounted) setState(() {});
+  }
+
   Widget _familyBlock() {
     final s = app.s;
     final nums = app.store.familyNumbers;
@@ -91,6 +115,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
       padding: const EdgeInsets.all(16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(s.t('familyHelp'), style: TextStyle(fontSize: 14, height: 1.4, color: Palette.muted)),
+        if (nums.length > 1) ...[
+          const SizedBox(height: 4),
+          Text(s.t('firstHelp'), style: TextStyle(fontSize: 14, height: 1.4, color: Palette.muted)),
+        ],
         const SizedBox(height: 12),
         for (final n in nums)
           Padding(
@@ -98,9 +126,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
             child: DecoratedBox(
               decoration: BoxDecoration(color: Palette.tint, borderRadius: BorderRadius.circular(Dim.button)),
               child: Row(children: [
-                const SizedBox(width: 16),
-                Icon(Icons.person_outline, size: 20, color: Palette.blue),
-                const SizedBox(width: 12),
+                if (nums.length > 1)
+                  IconButton(
+                    tooltip: s.t('callFirst'),
+                    isSelected: n == nums.first,
+                    icon: Icon(Icons.star_border, size: 22, color: Palette.blue),
+                    selectedIcon: Icon(Icons.star, size: 22, color: Palette.blue),
+                    onPressed: () async {
+                      await app.store.setFirstFamilyNumber(n);
+                      if (mounted) setState(() {});
+                    },
+                  )
+                else ...[
+                  const SizedBox(width: 16),
+                  Icon(Icons.person_outline, size: 20, color: Palette.blue),
+                  const SizedBox(width: 12),
+                ],
                 Expanded(child: Text(n, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
                 IconButton(
                   tooltip: MaterialLocalizations.of(context).deleteButtonTooltip,
