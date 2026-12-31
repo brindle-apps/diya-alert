@@ -12,8 +12,14 @@ import '../theme.dart';
 import '../widgets/common.dart';
 import 'setup.dart';
 
+/// The pages behind the Settings menu.
+enum SettingsSection { alerts, family, extra, help }
+
+/// With no [section] this is the Settings tab: a short menu that fits on one screen.
+/// With a [section] it is that page, opened from the menu.
 class SettingsScreen extends StatefulWidget {
-  const SettingsScreen({super.key});
+  final SettingsSection? section;
+  const SettingsScreen({super.key, this.section});
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -203,7 +209,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                     const Icon(Icons.volume_up_outlined, size: 20),
                     const SizedBox(height: 4),
-                    Text(s.status(st), textAlign: TextAlign.center, style: const TextStyle(fontSize: 13)),
+                    NarrowLabel(s.status(st), center: true, style: const TextStyle(fontSize: 13)),
                   ]),
                 ),
               ),
@@ -277,13 +283,70 @@ class _SettingsScreenState extends State<SettingsScreen> {
       },
     );
 
-    return Scaffold(
-      appBar: AppBar(title: PageTitle(s.t('settings'))),
-      body: ListView(padding: Dim.pagePadding, children: [
+    void open(Widget page) async {
+      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
+      if (mounted) setState(() {});
+    }
+
+    Widget item(IconData icon, String title, String sub, Widget page) => ListTile(
+          minVerticalPadding: 14,
+          leading: IconBadge(icon),
+          title: Text(title),
+          subtitle: Text(sub, maxLines: 3, overflow: TextOverflow.ellipsis),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => open(page),
+        );
+
+    List<Widget> menu() {
+      final on = [
+        if (store.notifyAlert) s.status(FloodStatus.alert),
+        if (store.notifyMinor) s.status(FloodStatus.minor),
+        s.status(FloodStatus.major),
+      ];
+      final family = store.familyNumbers;
+      return [
         SectionTitle(s.t('language')),
         SizedBox(width: double.infinity, child: languages),
         const SizedBox(height: Dim.section),
-        SectionTitle(s.t('riverAlerts'), sub: s.t('settingsIntro')),
+        _group([
+          item(Icons.notifications_active_outlined, s.t('riverAlerts'), on.join(', '),
+              const SettingsScreen(section: SettingsSection.alerts)),
+          item(Icons.water_outlined, s.t('myRivers'), s.f('watchingN', {'n': '${store.watched.length}'}),
+              const SetupScreen()),
+          item(Icons.family_restroom, s.t('familyLabel'), family.isEmpty ? s.t('familyHelp') : family.join(', '),
+              const SettingsScreen(section: SettingsSection.family)),
+          item(Icons.bedtime_outlined, s.t('extraAlerts'), '${s.t('earlyTitle')}, ${s.t('quietTitle')}',
+              const SettingsScreen(section: SettingsSection.extra)),
+          item(Icons.help_outline, s.t('helpAbout'), '${s.t('howTo')}, ${s.t('privacyPolicy')}',
+              const SettingsScreen(section: SettingsSection.help)),
+        ]),
+      ];
+    }
+
+    final section = widget.section;
+    final title = switch (section) {
+      null => s.t('settings'),
+      SettingsSection.alerts => s.t('riverAlerts'),
+      SettingsSection.family => s.t('familyLabel'),
+      SettingsSection.extra => s.t('extraAlerts'),
+      SettingsSection.help => s.t('helpAbout'),
+    };
+    return Scaffold(
+      // A page's name can be long in Sinhala and Tamil, so it wraps rather than shrinking.
+      appBar: section == null
+          ? AppBar(title: PageTitle(title))
+          : AppBar(
+              toolbarHeight: 72,
+              titleSpacing: 4,
+              title: Text(title, maxLines: 2, style: const TextStyle(fontSize: 18, height: 1.3, fontWeight: FontWeight.w800)),
+            ),
+      body: ListView(padding: Dim.pagePadding, children: switch (section) {
+        null => menu(),
+        SettingsSection.alerts => [
+        Padding(
+          padding: const EdgeInsets.only(bottom: 16),
+          child: Text(s.t('settingsIntro'), style: TextStyle(fontSize: 15, height: 1.5, color: Palette.muted)),
+        ),
         _group([
           _stage(FloodStatus.alert, s.t('stageAlertSub'), store.notifyAlert, (v) async {
             await store.setNotifyAlert(v);
@@ -296,22 +359,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _stage(FloodStatus.major, s.t('stageMajorSub'), null, null),
           _testBlock(),
         ]),
-        SectionTitle(s.t('myRivers')),
-        _group([
-          ListTile(
-            leading: const IconBadge(Icons.water_outlined),
-            title: Text(s.t('addRiver')),
-            subtitle: Text(s.f('watchingN', {'n': '${store.watched.length}'})),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () async {
-              await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SetupScreen()));
-              if (mounted) setState(() {});
-            },
-          ),
-        ]),
-        SectionTitle(s.t('familyLabel')),
-        _group([_familyBlock()]),
-        SectionTitle(s.t('extraAlerts')),
+          ],
+        SettingsSection.family => [_group([_familyBlock()])],
+        SettingsSection.extra => [
         _group([
           _switchRow(
             badge: const IconBadge(Icons.trending_up),
@@ -345,6 +395,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
           ]),
         ]),
+          ],
+        SettingsSection.help => [
         if (kShowDemo)
           _group([
             SwitchListTile(
@@ -377,13 +429,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ]),
               ),
           ]),
-        SectionTitle(s.t('helpAbout')),
         _group([
           ListTile(
             leading: const IconBadge(Icons.help_outline),
             title: Text(s.t('howTo')),
             trailing: const Icon(Icons.chevron_right),
             onTap: () {
+              Navigator.of(context).popUntil((r) => r.isFirst);
               currentTab.value = 0;
               tourRequest.value++;
             },
@@ -402,7 +454,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
             onTap: () => launchUrl(Uri.parse(kDmcUrl), mode: LaunchMode.externalApplication),
           ),
         ]),
-      ]),
+          ],
+      }),
     );
   }
 }

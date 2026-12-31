@@ -7,6 +7,7 @@ import 'package:diya_alert/models/station.dart';
 import 'package:diya_alert/screens/alert_page.dart';
 import 'package:diya_alert/screens/critical.dart';
 import 'package:diya_alert/screens/detail.dart';
+import 'package:diya_alert/screens/settings.dart';
 import 'package:diya_alert/screens/setup.dart';
 import 'package:diya_alert/theme.dart';
 import 'package:diya_alert/widgets/common.dart';
@@ -133,6 +134,9 @@ void main() {
         final st = (await t.runAsync(() async => app.repo.state((await app.repo.stations()).first)))!;
         await _open(t, DetailScreen(state: st));
         await _open(t, const SetupScreen());
+        for (final section in SettingsSection.values) {
+          await _open(t, SettingsScreen(section: section));
+        }
         await _open(t, const CriticalScreen(deviceKey: 'peradeniya'));
         await _open(t, const AlertPage(status: FloodStatus.alert, deviceKey: 'hanwella'));
         await t.pumpWidget(const SizedBox());
@@ -170,6 +174,24 @@ void main() {
     expect(find.text('Major flood: 1'), findsOneWidget);
     expect(find.text('Minor flood: 2'), findsOneWidget);
     expect(find.text('Alert: 4'), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the Settings menu fits one screen and opens its pages', (t) async {
+    await _start(t);
+    // A little taller than a phone, because the test font is much wider than the real one.
+    t.view.physicalSize = const Size(390, 900);
+    t.platformDispatcher.textScaleFactorTestValue = 1;
+    currentTab.value = 3;
+    await _settle(t);
+    final scroll = t.state<ScrollableState>(find.byType(Scrollable).hitTestable().first);
+    expect(scroll.position.maxScrollExtent, 0);
+    await t.tap(find.text('Family phone numbers'));
+    await _settle(t);
+    expect(find.text('0771234567'), findsWidgets);
+    await t.tap(find.byType(BackButton));
+    await _settle(t);
+    expect(find.text('Settings').hitTestable(), findsWidgets);
     await t.pumpWidget(const SizedBox());
   });
 
