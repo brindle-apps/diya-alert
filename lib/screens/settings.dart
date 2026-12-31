@@ -437,6 +437,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ]),
           ],
         SettingsSection.help => [
+          // Where the readings come from, and that this isn't the DMC's own app.
+          Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: Text(s.t('warningsSource'), style: TextStyle(fontSize: 14, height: 1.5, color: Palette.muted)),
+          ),
         if (kShowDemo)
           _group([
             SwitchListTile(

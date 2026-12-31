@@ -118,7 +118,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         Navigator.pop(sheet);
         launchUrl(Uri.parse('https://wa.me/?text=${Uri.encodeComponent(text)}'), mode: LaunchMode.externalApplication);
       }),
-      choice('SMS', const Icon(Icons.sms, color: Colors.white, size: 36), const Color(0xFF1D5FD1), () {
+      choice('SMS', const Icon(Icons.sms, color: Colors.white, size: 36), const Color(0xFF0277BD), () {
         Navigator.pop(sheet);
         final plain = text.replaceAll('*', '');
         launchUrl(Uri.parse('sms:${nums.join(',')}?body=${Uri.encodeComponent(plain)}'));
@@ -293,6 +293,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             // only for a river that needs attention.
             if (worst != FloodStatus.normal) ...[
               KeyedSubtree(key: _bannerKey, child: _hero(states, worst)),
+              _otherLevels(states),
               const SizedBox(height: Dim.gap),
             ],
             // Help and "I am safe" appear once any watched river reaches Minor flood. They sit
@@ -302,7 +303,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               Row(key: _helpKey, crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Expanded(child: _roundButton(Icons.sos, s.t('needHelp'), const Color(0xFFFFCDD2), const Color(0xFF8E1B1B), _getHelp)),
                 Expanded(
-                  child: _roundButton(Icons.favorite_outline, s.t('imSafe'), const Color(0xFFC8E6C9), const Color(0xFF1B5E20),
+                  child: _roundButton(Icons.favorite_outline, s.t('safeLabel'), const Color(0xFFC8E6C9), const Color(0xFF1B5E20),
                       () => _send('${s.t('safeText')}\n${s.t('safeSent')} $kAppLink')),
                 ),
               ]),
@@ -373,6 +374,38 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         ),
       );
 
+  /// One box for each level the other raised rivers are at, with how many are at it.
+  Widget _otherLevels(List<StationState> states) {
+    final s = app.s;
+    final others = states.where((e) => e.status != FloodStatus.normal).skip(1).toList();
+    final boxes = [
+      for (final st in FloodStatus.values.reversed.where((e) => e != FloodStatus.normal))
+        if (others.where((e) => e.status == st).length case final n when n > 0)
+          Expanded(
+            child: Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: st.chip,
+                borderRadius: BorderRadius.circular(Dim.button),
+                border: Border.all(color: st.strong),
+              ),
+              child: Text('${s.status(st)}: $n',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: st.onChip, fontSize: 14, fontWeight: FontWeight.w700)),
+            ),
+          ),
+    ];
+    if (boxes.isEmpty) return const SizedBox();
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: IntrinsicHeight(
+        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          for (final (i, box) in boxes.indexed) ...[if (i > 0) const SizedBox(width: 8), box],
+        ]),
+      ),
+    );
+  }
+
   /// The warning at the top while a river is above normal.
   Widget _hero(List<StationState> states, FloodStatus worst) {
     final s = app.s;
@@ -400,14 +433,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             const SizedBox(height: 4),
             Text('${first.station.riverL} · ${first.station.placeL}',
                 style: TextStyle(color: worst.onChip, fontSize: 16, height: 1.35, fontWeight: FontWeight.w600)),
-            if (raised.length > 1) ...[
-              const SizedBox(height: 8),
-              // The other raised rivers, counted by how high they are.
-              for (final st in FloodStatus.values.reversed.where((e) => e != FloodStatus.normal))
-                if (raised.skip(1).where((e) => e.status == st).length case final n when n > 0)
-                  Text(s.f('alsoAt', {'s': s.status(st), 'n': '$n'}),
-                      style: TextStyle(color: worst.onChip, fontSize: 14, height: 1.45)),
-            ],
           ]),
         ),
       ]),

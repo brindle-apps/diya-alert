@@ -17,7 +17,7 @@ ThemeData buildTheme() {
   final dark = Palette.dark;
   final scheme =
       ColorScheme.fromSeed(
-        seedColor: const Color(0xFF1D5FD1),
+        seedColor: const Color(0xFF0288D1),
         brightness: dark ? Brightness.dark : Brightness.light,
       ).copyWith(
         primary: Palette.blue,

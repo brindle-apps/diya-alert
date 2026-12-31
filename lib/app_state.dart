@@ -42,7 +42,7 @@ class Palette {
   static Color _c(int light, int darkV) => Color(dark ? darkV : light);
 
   /// Welcome screen background; the same in both modes.
-  static const navy = Color(0xFF0F2A4A);
+  static const navy = Color(0xFF01579B); // deep sky blue, behind white text
   static Color get text => _c(0xFF0F1B2D, 0xFFE8EEF6);
   static Color get muted => _c(0xFF4A5A70, 0xFFA9B7CA);
   static Color get line => _c(0xFFE1E7EF, 0xFF2A3A52);
@@ -51,15 +51,15 @@ class Palette {
   /// Outline of buttons and text fields: stronger than [line] so controls stand out.
   static Color get edge => _c(0xFF7B8AA0, 0xFF6B7D97);
   /// Pale blue behind icons and the selected tab.
-  static Color get tint => _c(0xFFE3EDFC, 0xFF1F3454);
+  static Color get tint => _c(0xFFE1F3FD, 0xFF173A52);
   /// Sheets, dialogs and the tour note: one step above [card] so they stand out in dark mode.
   static Color get raised => _c(0xFFFFFFFF, 0xFF203048);
-  static Color get blue => _c(0xFF1D5FD1, 0xFF7DB2FF);
+  static Color get blue => _c(0xFF0270B0, 0xFF81D4FA);
   /// Fill of every main button (Save, Next, Try again). White text on it.
-  static Color get action => _c(0xFF0F2A4A, 0xFF2B66D0);
+  static Color get action => _c(0xFF0277BD, 0xFF0277BD);
   /// Emergency actions (SOS, call 117) and "I am safe". White text on both, in light and dark.
   static const sos = Color(0xFFB3261E);
   static const safe = Color(0xFF1E6B45);
   /// Pale fill under chart lines.
-  static Color get chartFill => _c(0xFFDCE7FA, 0xFF22385C);
+  static Color get chartFill => _c(0xFFD6EFFC, 0xFF1C425E);
 }

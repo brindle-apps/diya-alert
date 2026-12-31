@@ -55,7 +55,7 @@ class ShareCard {
     final rec = ui.PictureRecorder();
     final c = Canvas(rec, Rect.fromLTWH(0, 0, _w, h));
     c.drawRect(Rect.fromLTWH(0, 0, _w, h), Paint()..color = const Color(0xFFF4F7FA));
-    c.drawRect(const Rect.fromLTWH(0, 0, _w, head - 20), Paint()..color = const Color(0xFF0F2A4A));
+    c.drawRect(const Rect.fromLTWH(0, 0, _w, head - 20), Paint()..color = const Color(0xFF0277BD));
     _tp(s.t('appName'), 64, const Color(0xFFFFFFFF), bold: true, maxW: _w - 80).paint(c, const Offset(40, 36));
     _tp(s.t('statusText').replaceAll(RegExp(r'[:：]\s*$'), ''), 34, const Color(0xFFC9D6E8), maxW: _w - 80)
         .paint(c, const Offset(40, 108));

@@ -152,7 +152,7 @@ void main() {
   testWidgets('welcome fits', (t) async {
     await _start(t, lang: null, watching: false);
     expect(find.text('தமிழ்'), findsOneWidget);
-    expect(find.textContaining('not an official DMC app'), findsOneWidget);
+    expect(find.text('Family safety'), findsOneWidget);
     await t.pumpWidget(const SizedBox());
   });
 
@@ -170,8 +170,8 @@ void main() {
     await _start(t, many: true);
     // 1 major (Peradeniya), 2 minor (even extras), 4 alert (odd extras and Hanwella).
     expect(find.text('Mahaweli Ganga · Peradeniya'), findsOneWidget);
-    expect(find.text('Also at Minor flood: 2'), findsOneWidget);
-    expect(find.text('Also at Alert: 4'), findsOneWidget);
+    expect(find.text('Minor flood: 2'), findsOneWidget);
+    expect(find.text('Alert: 4'), findsOneWidget);
     await t.pumpWidget(const SizedBox());
   });
 
