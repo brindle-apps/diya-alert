@@ -17,7 +17,7 @@ import es.antonborri.home_widget.HomeWidgetProvider
  * The words come ready to show from lib/services/home_widget.dart.
  *
  * Android also redraws it every 30 minutes by itself (flood_widget_info.xml), without the app. That is
- * what takes down an old "safe" if the phone has stopped the app's background check.
+ * what stops an old "safe" looking current if the phone has stopped the app's background check.
  */
 class FloodWidget : HomeWidgetProvider() {
     /** Card, text and border colours. Same as FloodStatus in lib/models/station.dart. */
@@ -40,12 +40,14 @@ class FloodWidget : HomeWidgetProvider() {
     fun draw(context: Context, data: SharedPreferences, now: Long): RemoteViews {
         var state = data.getString("state", null) ?: "setup"
         var title = data.getString("title", null) ?: context.getString(R.string.widget_label)
-        val sub = data.getString("sub", null) ?: ""
+        var sub = data.getString("sub", null) ?: ""
         val readAt = data.getString("read_at", null)?.toLongOrNull()
-        // An old "safe" can be wrong, so it is replaced. An old flood warning stays, with its time.
+        // An old "safe" can be wrong, so it loses its green and check mark and is shown as the last
+        // reading, with its time. An old flood warning stays, with its time.
         if (state == "normal" && readAt != null && now - readAt >= OLD_AFTER_MS) {
             state = "nodata"
             title = data.getString("old_title", null) ?: title
+            sub = data.getString("old_sub", null) ?: sub
         }
         val look = LOOKS[state] ?: LOOKS.getValue("nodata")
         val theme = data.getString("theme", null) ?: "system"
