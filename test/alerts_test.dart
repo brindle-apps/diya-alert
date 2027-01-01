@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:diya_alert/data/store.dart';
 import 'package:diya_alert/data/warnings.dart';
@@ -20,6 +21,7 @@ final _calls = <MethodCall>[];
 List<Map> _sent(String method) =>
     [for (final c in _calls) if (c.method == method) c.arguments as Map];
 Map _android(Map n) => n['platformSpecifics'] as Map;
+Map? _androidOrNull(Map n) => n['platformSpecifics'] as Map?;
 
 /// Tests have no network, so the app reads this saved bulletin.
 String _bulletin(double level) => jsonEncode({
@@ -117,6 +119,68 @@ void main() {
     expect(a['visibility'], NotificationVisibility.public.index);
     expect(n['body'], startsWith('Move to higher ground now.\n8.70 m.'));
     expect(_sent('periodicallyShow').single['id'], n['id']);
+  });
+
+  test('each level has its own sign and picture, in every language, kept in the release build', () async {
+    const drawables = 'android_icons/drawable-nodpi';
+    for (final lang in ['en', 'si', 'ta']) {
+      for (final (level, stage) in [(5.2, 'alert'), (7.2, 'minor'), (8.7, 'major')]) {
+        _calls.clear();
+        await Monitor.run(await _store(level: level, more: {'lang': lang}));
+        final a = _android(_sent('show').single);
+        final style = a['styleInformation'] as Map;
+        expect(a['largeIcon'], 'notif_icon_$stage');
+        expect(style['bigPicture'], 'notif_picture_${stage}_$lang');
+        expect(style['summaryText'], startsWith('${level.toStringAsFixed(2)} m.'));
+        expect(File('$drawables/${a['largeIcon']}.png').existsSync(), isTrue);
+        expect(File('$drawables/${style['bigPicture']}.png').existsSync(), isTrue);
+      }
+    }
+    final keep = File('android/app/src/main/res/raw/keep.xml').readAsStringSync();
+    expect(keep, allOf(contains('@drawable/notif_icon_*'), contains('@drawable/notif_picture_*')));
+  });
+
+  test('a flood still rings, as text, if the phone cannot load the picture', () async {
+    messenger.setMockMethodCallHandler(channel, (c) async {
+      _calls.add(c);
+      final style = c.arguments is Map ? (_androidOrNull(c.arguments as Map)?['styleInformation'] as Map?) : null;
+      if (style?['bigPicture'] != null) throw PlatformException(code: 'invalid_big_picture');
+      return null;
+    });
+    await Monitor.run(await _store(level: 8.7));
+    final n = _sent('show').last;
+    expect((_android(n)['styleInformation'] as Map)['bigText'], startsWith('Move to higher ground now.'));
+    expect(_sent('periodicallyShow').single['id'], n['id']);
+  });
+
+  testWidgets('a test alert stops ringing by itself and stays to look at', (t) async {
+    var open = true;
+    messenger.setMockMethodCallHandler(channel, (c) async {
+      _calls.add(c);
+      if (c.method != 'getActiveNotifications') return null;
+      return open ? [{'id': _sent('show').last['id']}] : <Map>[];
+    });
+    Future<void> press() => Notifier.flood(
+        station: const Station(deviceKey: _key, location: 'Peradeniya', region: 'mahaweli_ganga', maxLevel: 10, levels: []),
+        status: FloodStatus.major, title: 'TEST', body: 'b', pictureLine: 'b', lang: 'en', test: true);
+    await press();
+    final ringing = _sent('show').single;
+    expect(_android(ringing)['additionalFlags'], [4]);
+    expect(_android(ringing)['timeoutAfter'], greaterThan(Notifier.testRing.inMilliseconds));
+    await t.pump(Notifier.testRing);
+    await t.pump();
+    expect(_sent('cancel').single['id'], ringing['id']);
+    final quiet = _sent('show').last;
+    expect(_android(quiet)['silent'], isTrue);
+    expect(_android(quiet)['additionalFlags'], isNull);
+    expect(_sent('periodicallyShow'), isEmpty);
+    // Opened while ringing: it does not come back.
+    _calls.clear();
+    await press();
+    open = false;
+    await t.pump(Notifier.testRing);
+    await t.pump();
+    expect(_sent('show'), hasLength(1));
   });
 
   test('an all-clear at night stops the alarm without sound, and the next rise rings again', () async {
