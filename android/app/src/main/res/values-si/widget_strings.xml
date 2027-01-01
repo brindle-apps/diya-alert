@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copied from lib/l10n/strings.dart, for the widget list and before the app has been opened. -->
+<resources>
+    <string name="widget_label">ගංවතුර අනතුරු ඇඟවීම</string>
+    <string name="widget_description">ගඟකට අවධානය අවශ්‍යද, එය කොතරම් බරපතලද යන්න මෙයින් පෙන්වයි.</string>
+    <string name="widget_safe">සියලු ගංගා ආරක්ෂිතයි</string>
+</resources>

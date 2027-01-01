@@ -9,6 +9,7 @@ import '../l10n/place_names.dart';
 import '../models/station.dart';
 import '../data/warnings.dart';
 import 'alert_text.dart';
+import 'home_widget.dart';
 import 'notifications.dart';
 
 /// Checks every watched river and sends the right kind of alert.
@@ -30,6 +31,7 @@ class Monitor {
     final r = repo ?? Repository(store);
     final s = S(store.language ?? 'en');
     final states = await r.watchedStates();
+    await updateHomeWidget(store, states: states);
 
     // New official DMC warning that names a watched river: tell the person once.
     try {

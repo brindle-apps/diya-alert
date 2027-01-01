@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Water at the door. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="104dp" android:height="104dp"
+    android:viewportWidth="104" android:viewportHeight="104">
+    <path android:fillColor="#5B8FB0" android:pathData="M24,0H80A24,24 0 0 1 104,24V80A24,24 0 0 1 80,104H24A24,24 0 0 1 0,80V24A24,24 0 0 1 24,0Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M52,20L82,47A4,4 0 0 1 76.6,52.9L72,48.8V82H59V66H45V82H32V48.8L27.4,52.9A4,4 0 0 1 22,47Z" />
+    <path android:fillColor="#B3E5FC" android:pathData="M0,56Q13,47 26,56T52,56T78,56T104,56V80A24,24 0 0 1 80,104H24A24,24 0 0 1 0,80Z" />
+    <path android:fillColor="#02639E" android:pathData="M0,67Q13,58 26,67T52,67T78,67T104,67V80A24,24 0 0 1 80,104H24A24,24 0 0 1 0,80Z" />
+</vector>

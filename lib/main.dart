@@ -10,6 +10,7 @@ import 'screens/warnings.dart';
 import 'screens/shell.dart';
 import 'screens/setup.dart';
 import 'screens/welcome.dart';
+import 'services/home_widget.dart';
 import 'services/monitor.dart';
 import 'services/notifications.dart';
 import 'theme.dart';
@@ -17,6 +18,8 @@ import 'theme.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   app = AppState(await Store.open());
+  // Language or light/dark changed: the home screen widget follows.
+  app.addListener(() => updateHomeWidget(app.store, repo: app.repo));
   await Notifier.init(onTap: openFromNotification);
   if (app.store.watched.isNotEmpty) {
     await Monitor.schedule();
