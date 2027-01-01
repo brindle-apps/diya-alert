@@ -30,7 +30,7 @@ void main() {
     final c = WidgetContent.from([kalu], en);
     expect((c.state, c.title, c.sub), ('normal', 'All rivers safe', 'Updated $_time'));
     expect(c.readAt, at);
-    expect(c.oldTitle, 'Live reading not available right now');
+    expect((c.oldTitle, c.oldSub), ('Last readings', '$_time\nAll rivers safe'));
   });
 
   test('flood: names the most serious river, in the chosen language', () {
@@ -75,7 +75,8 @@ void main() {
       'state': 'normal',
       'title': 'All rivers safe',
       'sub': 'Updated $_time',
-      'old_title': 'Live reading not available right now',
+      'old_title': 'Last readings',
+      'old_sub': '$_time\nAll rivers safe',
       'read_at': '${at.millisecondsSinceEpoch}',
       'theme': 'dark',
     });

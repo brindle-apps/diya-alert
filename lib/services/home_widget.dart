@@ -16,13 +16,15 @@ class WidgetContent {
   final String sub;
 
   /// When the reading was taken. FloodWidget.kt compares it with the clock each time it draws, so a
-  /// "safe" that has become old is taken down even if the background check has stopped running.
+  /// "safe" that has become old stops looking current even if the background check has stopped running.
   final DateTime? readAt;
 
-  /// Shown instead of [title] when a safe reading has become old.
+  /// Shown instead of [title] and [sub] when a safe reading has become old: the DMC often publishes
+  /// nothing for many hours, and the last known reading is still worth seeing, with its time.
   final String oldTitle;
+  final String oldSub;
 
-  const WidgetContent(this.state, this.title, this.sub, {this.readAt, this.oldTitle = ''});
+  const WidgetContent(this.state, this.title, this.sub, {this.readAt, this.oldTitle = '', this.oldSub = ''});
 
   factory WidgetContent.from(List<StationState> states, S s, {bool chosen = true, bool demo = false}) {
     if (!chosen) return WidgetContent('setup', s.t('appName'), s.t('pickRiverFirst'));
@@ -50,7 +52,10 @@ class WidgetContent {
       return WidgetContent('nodata', s.t('noData'), newest == null ? '' : updated(newest));
     }
     return WidgetContent(FloodStatus.normal.name, s.t('safeShort'), updated(newest),
-        readAt: demo ? null : newest, oldTitle: s.t('noData'));
+        readAt: demo ? null : newest,
+        oldTitle: s.t('lastReadings'),
+        // The time comes first: on a small widget the end can be cut, and an old "safe" needs its time.
+        oldSub: '${time(newest)}\n${s.t('safeShort')}');
   }
 }
 
@@ -67,6 +72,7 @@ Future<void> updateHomeWidget(Store store, {List<StationState>? states, Reposito
       HomeWidget.saveWidgetData<String>('title', c.title),
       HomeWidget.saveWidgetData<String>('sub', c.sub),
       HomeWidget.saveWidgetData<String>('old_title', c.oldTitle),
+      HomeWidget.saveWidgetData<String>('old_sub', c.oldSub),
       // As text: a whole number changes type between Dart and Android with its size.
       HomeWidget.saveWidgetData<String>('read_at', '${c.readAt?.millisecondsSinceEpoch ?? ''}'),
       HomeWidget.saveWidgetData<String>('theme', store.themeMode),
