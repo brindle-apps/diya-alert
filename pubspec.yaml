@@ -20,6 +20,8 @@ dependencies:
   flutter_native_contact_picker: ^0.0.13
   in_app_update: ^5.0.0
   home_widget: ^0.11.0
+  play_version:
+    path: packages/play_version
 
 dev_dependencies:
   flutter_test:

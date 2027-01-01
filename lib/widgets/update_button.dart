@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../app_state.dart';
-import '../config.dart';
 import '../services/app_update.dart';
 
 /// The round update button on Home, with a red dot while it waits for a tap. Takes no space when there is nothing to update.
@@ -13,12 +11,6 @@ class UpdateButton extends StatelessWidget {
   /// Room to leave at the end of a page, so the button never hides the last row.
   static const clearance = 76.0;
 
-  Future<void> _start() async {
-    if (!await update.start()) {
-      await launchUrl(Uri.parse(kAppLink), mode: LaunchMode.externalApplication);
-    }
-  }
-
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<UpdateStage>(
         valueListenable: update.stage,
@@ -28,7 +20,7 @@ class UpdateButton extends StatelessWidget {
           final (label, onPressed) = switch (stage) {
             UpdateStage.downloading => ('updLoading', null),
             UpdateStage.ready => ('updRestart', update.restart),
-            _ => ('updBtn', _start),
+            _ => ('updBtn', update.startOrOpenStore),
           };
           final button = SizedBox.square(
             dimension: 52,

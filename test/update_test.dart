@@ -2,10 +2,13 @@ import 'dart:async';
 
 import 'package:diya_alert/app_state.dart';
 import 'package:diya_alert/data/store.dart';
+import 'package:diya_alert/main.dart' show openFromNotification;
+import 'package:diya_alert/models/station.dart';
 import 'package:diya_alert/services/app_update.dart';
 import 'package:diya_alert/widgets/update_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -101,6 +104,106 @@ void main() {
     await status(6);
     expect(await result, isTrue);
     expect(update.stage.value, UpdateStage.available);
+  });
+
+  group('notification', () {
+    const notif = MethodChannel('dexterous.com/flutter/local_notifications');
+    const version = MethodChannel('lk.diyaalert/play_version');
+    final calls = <MethodCall>[];
+    var asked = 0;
+    late Object? Function() newer;
+    var allowed = true;
+    final noon = DateTime(2027, 1, 1, 12);
+    List<Map> shown() => [for (final c in calls) if (c.method == 'show') c.arguments as Map];
+
+    setUp(() {
+      AndroidFlutterLocalNotificationsPlugin.registerWith();
+      calls.clear();
+      asked = 0;
+      allowed = true;
+      newer = () => 80;
+      messenger.setMockMethodCallHandler(version, (_) async {
+        asked++;
+        return newer();
+      });
+      messenger.setMockMethodCallHandler(notif, (c) async {
+        calls.add(c);
+        return c.method == 'areNotificationsEnabled' ? allowed : null;
+      });
+    });
+    tearDown(() {
+      messenger.setMockMethodCallHandler(version, null);
+      messenger.setMockMethodCallHandler(notif, null);
+    });
+
+    test('comes once per new version, as an ordinary one in the chosen language', () async {
+      for (final (i, lang) in ['en', 'si', 'ta'].indexed) {
+        await app.store.setLanguage(lang);
+        newer = () => 80 + i;
+        for (var day = 0; day < 3; day++) {
+          await notifyNewVersion(app.store, now: noon.add(Duration(days: 10 * i + day)));
+        }
+        expect(shown(), hasLength(i + 1));
+        expect(shown().last['title'], app.s.t('updNotifTitle'));
+        expect(shown().last['body'], app.s.t('updNotifBody'));
+        final android = shown().last['platformSpecifics'] as Map;
+        expect(android['channelId'], 'app_update');
+        expect(android['importance'], Importance.defaultImportance.value);
+        expect(android['ongoing'], isFalse);
+        expect(android['additionalFlags'], isNull);
+      }
+      expect({for (final n in shown()) n['title']}, hasLength(3)); // three languages, no fallback
+      expect(calls.where((c) => c.method == 'periodicallyShow'), isEmpty);
+    });
+
+    test('waits for daytime, the end of quiet hours and of a flood', () async {
+      await notifyNewVersion(app.store, now: DateTime(2027, 1, 1, 7, 59));
+      await notifyNewVersion(app.store, now: DateTime(2027, 1, 1, 20));
+      await app.store.setQuietOn(true);
+      await app.store.setQuiet(11, 13);
+      await notifyNewVersion(app.store, now: noon);
+      await app.store.setQuietOn(false);
+      await app.store.setWatched(['peradeniya']);
+      await app.store.setLastNotified('peradeniya', FloodStatus.alert);
+      await notifyNewVersion(app.store, now: noon);
+      expect(asked, 0);
+      await app.store.setLastNotified('peradeniya', FloodStatus.normal);
+      await notifyNewVersion(app.store, now: noon);
+      expect(shown(), hasLength(1));
+    });
+
+    test('asks again after a failure or blocked notifications, and every 6 hours otherwise', () async {
+      newer = () => throw PlatformException(code: 'PLAY');
+      await notifyNewVersion(app.store, now: noon);
+      newer = () => 0;
+      allowed = false;
+      await notifyNewVersion(app.store, now: noon);
+      expect(asked, 1);
+      allowed = true;
+      await notifyNewVersion(app.store, now: noon);
+      await notifyNewVersion(app.store, now: noon.add(const Duration(hours: 5)));
+      expect(asked, 2);
+      expect(shown(), isEmpty);
+      newer = () => 80;
+      await notifyNewVersion(app.store, now: noon.add(const Duration(hours: 6)));
+      expect(shown(), hasLength(1));
+    });
+
+    test('tapping it opens the Play update, also while the app is still checking', () async {
+      final started = <String>[];
+      play((m) {
+        started.add(m);
+        return m == 'checkForUpdate' ? _answer() : throw PlatformException(code: 'USER_DENIED_UPDATE');
+      });
+      updateRequest.addListener(update.open);
+      addTearDown(() => updateRequest.removeListener(update.open));
+      currentTab.value = 3;
+      unawaited(update.check()); // what Home does when it opens
+      openFromNotification('update|play');
+      await pumpEventQueue();
+      expect(currentTab.value, 0);
+      expect(started, ['checkForUpdate', 'startFlexibleUpdate']);
+    });
   });
 
   for (final lang in ['en', 'si', 'ta']) {

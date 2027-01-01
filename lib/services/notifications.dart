@@ -296,6 +296,25 @@ class Notifier {
         iOS: DarwinNotificationDetails(presentSound: !silent),
       );
 
+  static const _updateId = 1; // rivers and warnings use hashes of their names
+
+  /// A newer version is on Google Play: one ordinary notification that can be swiped away. It has its
+  /// own channel, so switching it off in the phone settings leaves every flood alert on.
+  static Future<void> update({required String title, required String body}) => plugin.show(
+        _updateId,
+        title,
+        body,
+        NotificationDetails(
+          android: AndroidNotificationDetails('app_update', 'App updates',
+              channelDescription: 'Tells you when a new version of the app is ready',
+              category: AndroidNotificationCategory.recommendation,
+              styleInformation: BigTextStyleInformation(body)),
+        ),
+        payload: 'update|play',
+      );
+
+  static Future<void> clearUpdate() => plugin.cancel(_updateId);
+
   static Future<void> info(
       {required Station station, required String title, required String body, bool silent = false}) async {
     await acknowledge(station.deviceKey);

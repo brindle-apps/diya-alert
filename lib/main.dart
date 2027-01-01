@@ -40,6 +40,12 @@ void openFromNotification(String? payload, [String? actionId]) {
     navigatorKey.currentState?.push(MaterialPageRoute(builder: (_) => const WarningsScreen()));
     return;
   }
+  if (parts[0] == 'update') {
+    navigatorKey.currentState?.popUntil((r) => r.isFirst);
+    currentTab.value = 0;
+    updateRequest.value++;
+    return;
+  }
   if (parts[0] == 'followup') {
     Notifier.acknowledge(parts[1]);
     if (actionId == 'safe') {

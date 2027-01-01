@@ -102,8 +102,10 @@ lib/
   services/notifications.dart  one channel per stage; alarm sound; full-screen intent
   screens/                  welcome, setup, home, detail, critical (action screen), settings
   services/home_widget.dart words for the Android home screen widget; FloodWidget.kt (android/) draws it
-  services/app_update.dart  asks Google Play for a newer version; Home shows widgets/update_button.dart
+  services/app_update.dart  asks Google Play for a newer version; Home shows widgets/update_button.dart,
+                            and the background check sends one notification per new version
   widgets/common.dart       cards, headings, status chip, level bar, chart
+packages/play_version/      small Android plugin: asks Play for a newer version while the app is closed
 test/parse_test.dart        tests for reading latest.json
 test/alerts_test.dart       what each alert says and when it rings, repeats and stops
 test/screens_test.dart      opens every screen in all three languages, light and dark, with large text
