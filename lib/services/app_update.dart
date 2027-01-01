@@ -2,6 +2,14 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:in_app_update/in_app_update.dart';
+import 'package:play_version/play_version.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../config.dart';
+import '../data/store.dart';
+import '../l10n/strings.dart';
+import '../models/station.dart';
+import 'notifications.dart';
 
 enum UpdateStage { none, available, downloading, ready }
 
@@ -11,11 +19,13 @@ class AppUpdate {
   final stage = ValueNotifier<UpdateStage>(UpdateStage.none);
   StreamSubscription<InstallStatus>? _progress;
   AppUpdateInfo? _info;
-  bool _busy = false; // a check, or Play's own download, is under way
+  bool _busy = false; // Play's own download is under way
+  Future<void>? _checking;
 
-  Future<void> check() async {
+  Future<void> check() => _checking ??= _check().whenComplete(() => _checking = null);
+
+  Future<void> _check() async {
     if (_busy || defaultTargetPlatform != TargetPlatform.android) return;
-    _busy = true;
     try {
       final info = _info = await InAppUpdate.checkForUpdate();
       stage.value = switch (info.installStatus) {
@@ -26,10 +36,28 @@ class AppUpdate {
       };
     } catch (_) {
       // Not installed from Play, or no connection: say nothing. A finished download stays offered.
+      _info = null;
       if (stage.value != UpdateStage.ready) stage.value = UpdateStage.none;
-    } finally {
-      _busy = false;
     }
+  }
+
+  /// The "Update available" notification was tapped: go straight to Play's own question.
+  Future<void> open() async {
+    await check();
+    switch (stage.value) {
+      case UpdateStage.ready:
+        restart();
+      case UpdateStage.downloading:
+        break; // Home shows the progress
+      case UpdateStage.available:
+        await startOrOpenStore();
+      case UpdateStage.none:
+        if (_info == null) await startOrOpenStore(); // Play gave no answer; otherwise already updated
+    }
+  }
+
+  Future<void> startOrOpenStore() async {
+    if (!await start()) await launchUrl(Uri.parse(kAppLink), mode: LaunchMode.externalApplication);
   }
 
   /// Play asks the person to confirm, then downloads while the app stays usable.
@@ -81,4 +109,29 @@ class AppUpdate {
   void restart() => InAppUpdate.completeFlexibleUpdate().catchError((_) {});
 
   void dispose() => _progress?.cancel();
+}
+
+/// Tells the person once about each new version, from the background check.
+/// Only in the daytime, outside quiet hours, and never while a watched river is at a flood stage.
+Future<void> notifyNewVersion(Store store, {DateTime? now}) async {
+  const checkedKey = 'update_checked', toldKey = 'update_notified';
+  if (defaultTargetPlatform != TargetPlatform.android) return;
+  final t = now ?? DateTime.now();
+  if (t.hour < 8 || t.hour >= 20 || store.inQuietHours(t)) return;
+  if (store.watched.any((k) => store.lastNotified(k) != FloodStatus.normal)) return;
+  final last = DateTime.tryParse(store.p.getString(checkedKey) ?? '');
+  if (last != null && t.difference(last).abs() < const Duration(hours: 6)) return;
+  if (!await Notifier.enabled()) return;
+  final int version;
+  try {
+    version = await newerPlayVersion();
+  } catch (_) {
+    return; // not installed from Play, or Play could not be reached: ask again next time
+  }
+  await store.p.setString(checkedKey, t.toIso8601String());
+  if (version == 0) return Notifier.clearUpdate();
+  if (version <= (store.p.getInt(toldKey) ?? 0)) return;
+  final s = S(store.language ?? 'en');
+  await Notifier.update(title: s.t('updNotifTitle'), body: s.t('updNotifBody'));
+  await store.p.setInt(toldKey, version);
 }

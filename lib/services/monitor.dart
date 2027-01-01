@@ -9,6 +9,7 @@ import '../l10n/place_names.dart';
 import '../models/station.dart';
 import '../data/warnings.dart';
 import 'alert_text.dart';
+import 'app_update.dart';
 import 'home_widget.dart';
 import 'notifications.dart';
 
@@ -184,7 +185,12 @@ void callbackDispatcher() {
       await Notifier.init();
       final store = await Store.open();
       if (store.watched.isEmpty) return true;
-      await Monitor.run(store);
+      try {
+        await Monitor.run(store);
+      } finally {
+        // Also when the readings cannot be read: a new version may be the fix for that.
+        await notifyNewVersion(store).catchError((_) {});
+      }
       return true;
     } catch (_) {
       return false; // Workmanager retries later

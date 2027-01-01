@@ -1,0 +1,22 @@
+group = 'lk.diyaalert.play_version'
+version = '1.0'
+
+apply plugin: 'com.android.library'
+
+android {
+    namespace = 'lk.diyaalert.play_version'
+    compileSdk = 36
+
+    defaultConfig {
+        minSdk = 21
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_11
+        targetCompatibility = JavaVersion.VERSION_11
+    }
+}
+
+dependencies {
+    implementation 'com.google.android.play:app-update:2.1.0' // the version in_app_update uses
+}

@@ -35,6 +35,9 @@ final ValueNotifier<int> currentTab = ValueNotifier<int>(0);
 /// Bumped when Settings asks for the guided tour; Home listens.
 final ValueNotifier<int> tourRequest = ValueNotifier<int>(0);
 
+/// Bumped when someone taps the "Update available" notification; Home listens.
+final ValueNotifier<int> updateRequest = ValueNotifier<int>(0);
+
 /// App colours. They follow the phone's light/dark setting: [dark] is set from the system
 /// (see DiyaApp) and every screen is rebuilt when it changes.
 class Palette {

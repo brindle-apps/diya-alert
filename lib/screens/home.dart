@@ -46,6 +46,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     currentTab.addListener(_onTabChanged);
     tourRequest.addListener(_onTourRequest);
+    updateRequest.addListener(_update.open);
     app.addListener(_onAppChanged);
     _refresh();
     _update.check();
@@ -56,6 +57,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   @override
   void dispose() {
     _timer?.cancel();
+    updateRequest.removeListener(_update.open);
     _update.dispose();
     currentTab.removeListener(_onTabChanged);
     tourRequest.removeListener(_onTourRequest);
