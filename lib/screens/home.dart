@@ -349,7 +349,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               ValueListenableBuilder(
                 valueListenable: _update.stage,
                 builder: (context, stage, _) =>
-                    SizedBox(height: stage == UpdateStage.none ? 0 : UpdateButton.clearance),
+                    // As tall as the button itself, so it never hides the last row, whatever the font size.
+                    stage == UpdateStage.none
+                        ? const SizedBox()
+                        : Padding(
+                            padding: const EdgeInsets.only(top: 24),
+                            child: Visibility.maintain(visible: false, child: UpdateButton(_update))),
               ),
             ],
           ],
@@ -358,7 +363,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       ),
           // Never beside a flood: then the only thing to act on is the water.
           if (!levels && states != null && worst.rank < FloodStatus.minor.rank)
-            PositionedDirectional(end: Dim.page, bottom: 16, child: UpdateButton(_update)),
+            PositionedDirectional(
+              end: Dim.page,
+              bottom: 16,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width - 2 * Dim.page),
+                child: UpdateButton(_update),
+              ),
+            ),
         ])),
         if (!levels) _dock(others, worst),
       ]),
