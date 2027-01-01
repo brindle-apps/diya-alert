@@ -225,12 +225,13 @@ void main() {
         };
       });
       await app.store.setLanguage(lang);
-      await t.pumpWidget(MaterialApp(home: Scaffold(body: Center(child: UpdateButton(update)))));
+      await t.pumpWidget(MaterialApp(home: Scaffold(body: Center(child: SizedBox(width: 280, child: Align(child: UpdateButton(update)))))));
       expect(find.byType(Text), findsNothing);
       await update.check();
       await t.pump();
-      expect(find.byTooltip(app.s.t('updBtn')), findsOneWidget);
-      await t.tap(find.byTooltip(app.s.t('updBtn')));
+      expect(find.text(app.s.t('updNew')), findsOneWidget); // says what the button is for
+      expect(t.getSize(find.byType(UpdateButton)).width, lessThanOrEqualTo(280));
+      await t.tap(find.text(app.s.t('updBtn')));
       await t.pump();
       await status(2);
       await t.pump();
@@ -238,7 +239,7 @@ void main() {
       download.complete(null);
       await t.pump();
       await t.pump();
-      await t.tap(find.byTooltip(app.s.t('updRestart')));
+      await t.tap(find.text(app.s.t('updRestart')));
       expect(calls.last, 'completeFlexibleUpdate');
     });
   }
