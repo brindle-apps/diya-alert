@@ -183,6 +183,16 @@ void main() {
     await t.pumpWidget(const SizedBox());
   });
 
+  testWidgets('DMC warnings are listed on their own tab, not on Home', (t) async {
+    await _start(t);
+    expect(find.textContaining('Flood Warning for'), findsNothing);
+    await t.tap(find.byKey(const ValueKey('tile-warnings')));
+    await _settle(t);
+    expect(find.textContaining('Flood Warning for'), findsWidgets);
+    currentTab.value = 0;
+    await t.pumpWidget(const SizedBox());
+  });
+
   testWidgets('home has help in reach, and River levels lists the most serious river first', (t) async {
     await _start(t);
     double y(Finder f) => t.getTopLeft(f).dy;
