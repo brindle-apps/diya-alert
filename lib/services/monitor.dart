@@ -117,12 +117,14 @@ class Monitor {
           _ => true,
         };
         if (allowed) {
+          final body = floodBody(st, s);
           await Notifier.flood(
             station: station,
             status: now,
             title: '${s.status(now)} · $where',
-            body: floodBody(st, s),
-            okLabel: s.t('ok'),
+            body: body,
+            pictureLine: pictureLine(body),
+            lang: s.lang,
           );
         }
         await store.setLastNotified(station.deviceKey, now);

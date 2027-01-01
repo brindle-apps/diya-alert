@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Named only from Dart, so the release build would otherwise remove it. -->
 <resources xmlns:tools="http://schemas.android.com/tools"
-    tools:keep="@drawable/ic_stat_flood" />
+    tools:keep="@drawable/ic_stat_flood,@drawable/notif_icon_*,@drawable/notif_picture_*" />

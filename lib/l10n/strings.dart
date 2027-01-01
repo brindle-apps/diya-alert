@@ -2,6 +2,8 @@ import '../models/station.dart';
 
 /// Small built-in translation table. Any key missing in Sinhala or Tamil falls back
 /// to English. A native speaker should review every Sinhala and Tamil line before release.
+/// The level names and doAlert, doMinor, doMajor are also drawn in the notification pictures:
+/// run scripts/notif_pictures.js again after changing them.
 class S {
   final String lang; // 'en', 'si', 'ta'
   const S(this.lang);
@@ -18,6 +20,7 @@ class S {
       'warnEnded': 'Flood warning withdrawn',
       'testTag': 'TEST',
       'testOnly': 'This is only a test.',
+      'testStops': 'It stops by itself. A real alert rings until you open it.',
       'ok': 'OK',
       'cancel': 'Cancel',
       'areYouSafe': 'Are you safe?',
@@ -222,6 +225,7 @@ class S {
       'warnEnded': 'ගංවතුර අනතුරු ඇඟවීම ඉවත් කර ඇත',
       'testTag': 'පරීක්ෂණයකි',
       'testOnly': 'මෙය පරීක්ෂණයක් පමණි.',
+      'testStops': 'මෙය ඉබේම නවතී. සැබෑ අනතුරු ඇඟවීමක් විවෘත කරන තුරු නාද වේ.',
       'ok': 'හරි',
       'cancel': 'අවලංගු',
       'areYouSafe': 'ඔබ ආරක්ෂිතද?',
@@ -426,6 +430,7 @@ class S {
       'warnEnded': 'வெள்ள எச்சரிக்கை திரும்பப் பெறப்பட்டது',
       'testTag': 'சோதனை',
       'testOnly': 'இது ஒரு சோதனை மட்டுமே.',
+      'testStops': 'இது தானாகவே நிற்கும். உண்மையான எச்சரிக்கை திறக்கும் வரை ஒலிக்கும்.',
       'ok': 'சரி',
       'cancel': 'ரத்து',
       'areYouSafe': 'நீங்கள் பாதுகாப்பாக இருக்கிறீர்களா?',

@@ -27,6 +27,13 @@ String floodBody(StationState st, S s, {DateTime? now}) {
   return lines.join('\n');
 }
 
+/// The one line under the title when the alert is opened out to its colour picture. The picture already
+/// says what to do and a phone may cut this line, so the reading goes first here.
+String pictureLine(String body) {
+  final lines = body.split('\n');
+  return [...lines.skip(1), lines.first].join(' ');
+}
+
 /// "09:00" in Sri Lanka time, with the date in front when it is not today's reading.
 String readingTime(DateTime t, DateTime now) {
   DateTime lk(DateTime d) => d.toUtc().add(const Duration(hours: 5, minutes: 30));
