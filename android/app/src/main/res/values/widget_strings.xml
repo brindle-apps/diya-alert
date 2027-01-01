@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copied from lib/l10n/strings.dart, for the widget list and before the app has been opened. -->
+<resources>
+    <string name="widget_label">Flood Alert</string>
+    <string name="widget_description">This tells you if a river needs attention and how serious it is.</string>
+    <string name="widget_safe">All rivers safe</string>
+</resources>

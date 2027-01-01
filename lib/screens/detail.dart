@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'package:url_launcher/url_launcher.dart';
@@ -6,6 +8,7 @@ import '../app_state.dart';
 import '../l10n/place_names.dart';
 import '../config.dart';
 import '../models/station.dart';
+import '../services/home_widget.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 
@@ -132,6 +135,7 @@ class _DetailScreenState extends State<DetailScreen> {
                 final keys = {...app.store.watched};
                 v ? keys.add(station.deviceKey) : keys.remove(station.deviceKey);
                 await app.store.setWatched(keys.toList());
+                unawaited(updateHomeWidget(app.store, repo: app.repo));
                 setState(() {});
               },
             ),

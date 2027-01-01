@@ -313,7 +313,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           ],
           if (states != null) ...[
             if (_newest(states) case final at? when DateTime.now().difference(at).inHours >= 6) ...[
-              _banner(Icons.schedule, s.f('staleWarn', {'t': _fmtTime(at)}), FloodStatus.alert.chip, FloodStatus.alert.ink),
+              _banner(Icons.schedule, s.f('staleWarn', {'t': formatReadingTime(at)}), FloodStatus.alert.chip, FloodStatus.alert.ink),
               const SizedBox(height: 12),
             ],
             if (levels) ...[
@@ -363,16 +363,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
-  /// Hours since the newest reading, or null in demo mode / when there are none.
-  /// e.g. "Mon 7 Dec, 6:30 PM", in Sri Lanka time.
-  String _fmtTime(DateTime t) {
-    final l = t.toUtc().add(const Duration(hours: 5, minutes: 30));
-    const d = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-    const m = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    final h12 = l.hour % 12 == 0 ? 12 : l.hour % 12;
-    return '${d[l.weekday - 1]} ${l.day} ${m[l.month - 1]}, $h12:${l.minute.toString().padLeft(2, '0')} ${l.hour < 12 ? 'AM' : 'PM'}';
-  }
-
+  /// Time of the newest reading, or null in demo mode / when there are none.
   DateTime? _newest(List<StationState> states) {
     if (app.store.demoMode) return null;
     DateTime? newest;
@@ -503,7 +494,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             Text(
                 at == null
                     ? s.f('watchingN', {'n': '${states.length}'})
-                    : '${s.t('updated')} ${_fmtTime(at)}',
+                    : '${s.t('updated')} ${formatReadingTime(at)}',
                 style: TextStyle(fontSize: 13, height: 1.35, color: FloodStatus.normal.onChip)),
           ]),
         ),

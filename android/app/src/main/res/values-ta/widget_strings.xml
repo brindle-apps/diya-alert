@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copied from lib/l10n/strings.dart, for the widget list and before the app has been opened. -->
+<resources>
+    <string name="widget_label">வெள்ள எச்சரிக்கை</string>
+    <string name="widget_description">ஓர் ஆற்றுக்குக் கவனம் தேவையா, எவ்வளவு தீவிரம் என்பதை இது காட்டும்.</string>
+    <string name="widget_safe">அனைத்து ஆறுகளும் பாதுகாப்பானவை</string>
+</resources>

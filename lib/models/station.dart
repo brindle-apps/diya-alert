@@ -160,6 +160,15 @@ class Station {
   }
 }
 
+/// e.g. "Mon 7 Dec, 6:30 PM", in Sri Lanka time.
+String formatReadingTime(DateTime t) {
+  final l = t.toUtc().add(const Duration(hours: 5, minutes: 30));
+  const d = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  const m = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  final h12 = l.hour % 12 == 0 ? 12 : l.hour % 12;
+  return '${d[l.weekday - 1]} ${l.day} ${m[l.month - 1]}, $h12:${l.minute.toString().padLeft(2, '0')} ${l.hour < 12 ? 'AM' : 'PM'}';
+}
+
 String prettyName(String key) => key
     .replaceAll('_region', '')
     .split('_')
