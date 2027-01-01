@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
@@ -111,19 +112,26 @@ class Notifier {
     await plugin.cancel(id);
     await plugin.cancel((id + 1) & 0x7fffffff); // the repeat, as scheduled by older versions
     await plugin.cancel((id + 2) & 0x7fffffff);
+    await plugin.cancel((id + 3) & 0x7fffffff); // a test alert
   }
+
+  /// How long a test alert from Settings rings. A real one rings until it is opened.
+  static const testRing = Duration(seconds: 12);
+  static Timer? _testEnd;
 
   static Future<void> flood({
     required Station station,
     required FloodStatus status,
     required String title,
     required String body,
-    String okLabel = 'OK',
+    required String pictureLine,
+    required String lang,
+    bool test = false,
   }) async {
     final c = _channels[status];
     if (c == null) return;
-    // Android only paints a notification's background for foreground services, so the
-    // colour is carried by a coloured dot and coloured, bold title text instead.
+    // Android only paints a notification's background for foreground services, and newer phones also
+    // ignore the icon and title colours. So a coloured sign and picture carry the level, plus the dot.
     final dot = switch (status) {
       FloodStatus.alert => '🟡',
       FloodStatus.minor => '🟠',
@@ -134,7 +142,8 @@ class Notifier {
     final plainTitle = '$dot $title';
     final htmlTitle = '<b><font color="$hex">$dot $title</font></b>';
     final loud = status.rank >= FloodStatus.minor.rank; // Minor and above keep ringing
-    final details = NotificationDetails(
+    final sign = DrawableResourceAndroidBitmap('notif_icon_$stageKey');
+    NotificationDetails details({required bool picture, bool silent = false}) => NotificationDetails(
       android: AndroidNotificationDetails(
         c.$1,
         c.$2,
@@ -149,29 +158,63 @@ class Notifier {
         visibility: NotificationVisibility.public,
         fullScreenIntent: false,
         // Cannot be swiped away or silenced by pulling the shade; opening the alert stops it.
-        ongoing: loud,
-        autoCancel: !loud,
+        ongoing: loud && !test,
+        autoCancel: !loud || test,
+        silent: silent,
+        // Android itself ends a ringing test, in case the app is closed before it can.
+        timeoutAfter: test && loud && !silent ? testRing.inMilliseconds + 3000 : null,
         // No buttons: Minor and above cannot be swiped away, so the only way to stop them is to
         // tap the notification, which opens the alert page.
-        additionalFlags: loud ? _insistent : null,
+        additionalFlags: loud && !silent ? _insistent : null,
         color: status.strongFor(dark: false),
-        styleInformation: BigTextStyleInformation(body, contentTitle: htmlTitle, htmlFormatContentTitle: true),
+        largeIcon: picture ? sign : null,
+        // Drawn by scripts/notif_pictures.js: the level and what to do, in the person's language.
+        styleInformation: picture
+            ? BigPictureStyleInformation(
+                DrawableResourceAndroidBitmap('notif_picture_${stageKey}_$lang'),
+                contentTitle: htmlTitle,
+                htmlFormatContentTitle: true,
+                summaryText: pictureLine,
+                hideExpandedLargeIcon: true,
+              )
+            : BigTextStyleInformation(body, contentTitle: htmlTitle, htmlFormatContentTitle: true),
         ticker: plainTitle,
       ),
       iOS: DarwinNotificationDetails(
         presentAlert: true,
-        presentSound: true,
+        presentSound: !silent,
         interruptionLevel: loud ? InterruptionLevel.timeSensitive : InterruptionLevel.active,
       ),
     );
     final payload = '${status.name}|${station.deviceKey}';
-    await plugin.show(_id(station), plainTitle, body, details, payload: payload);
-    if (loud) {
-      // Pulling down the shade silences a single ring, so ring again every minute
-      // until someone opens the alert (or the river drops). Same id, so it stays one notification.
-      await plugin.periodicallyShow(_id(station), plainTitle, body, RepeatInterval.everyMinute, details,
-          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-          payload: payload);
+    // A test has its own id, so it never replaces or stops a real alert for the same river.
+    final id = test ? (_id(station) + 3) & 0x7fffffff : _id(station);
+    Future<void> send(NotificationDetails d) async {
+      await plugin.show(id, plainTitle, body, d, payload: payload);
+      if (loud && !test) {
+        // Pulling down the shade silences a single ring, so ring again every minute
+        // until someone opens the alert (or the river drops). Same id, so it stays one notification.
+        await plugin.periodicallyShow(id, plainTitle, body, RepeatInterval.everyMinute, d,
+            androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle, payload: payload);
+      }
+    }
+
+    if (test) _testEnd?.cancel();
+    var picture = true;
+    try {
+      await send(details(picture: true));
+    } on PlatformException {
+      picture = false; // the warning matters more than its picture
+      await send(details(picture: false));
+    }
+    if (test && loud) {
+      // Stop the sound but leave the test there to look at, unless it was opened or swiped away.
+      _testEnd = Timer(testRing, () async {
+        final active = await plugin.getActiveNotifications();
+        if (!active.any((n) => n.id == id)) return;
+        await plugin.cancel(id);
+        await send(details(picture: picture, silent: true));
+      });
     }
   }
 

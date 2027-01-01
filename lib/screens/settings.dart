@@ -276,17 +276,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
       }
     }
     final s = app.s;
-    final sub = s.t(switch (stage) {
-      FloodStatus.minor => 'stageMinorSub',
-      FloodStatus.major => 'stageMajorSub',
-      _ => 'stageAlertSub',
-    });
+    final sub = s.t(stage == FloodStatus.alert ? 'stageAlertSub' : 'testStops');
     await Notifier.flood(
         station: all.first,
         status: stage,
         title: '${s.t('testTag')} · ${s.status(stage)} · ${all.first.riverL}',
         body: '${s.t('testOnly')}\n$sub',
-        okLabel: s.t('ok'));
+        pictureLine: '${s.t('testOnly')} $sub',
+        lang: s.lang,
+        test: true);
     _say(app.s.t('testSent'));
   }
 
